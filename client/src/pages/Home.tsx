@@ -1,4 +1,4 @@
-import { useState, useEffect } from "react";
+import { useState, useEffect, useRef } from "react";
 import { trpc } from "@/lib/trpc";
 import { useAuth } from "@/_core/hooks/useAuth";
 import { getLoginUrl } from "@/const";
@@ -16,7 +16,6 @@ import {
   ArrowLeftRight,
   Copy,
   Check,
-  Loader2,
   Sparkles,
   ChevronDown,
   ChevronUp,
@@ -24,32 +23,42 @@ import {
   Crown,
   Zap,
   BarChart2,
-  X,
 } from "lucide-react";
 
-// ─── Constants ────────────────────────────────────────────────────────────────
-const GUEST_FREE_LIMIT = 5;
-const USER_FREE_LIMIT = 10;
-const PRO_MONTHLY_LIMIT = 499;
-
-// ─── Example translations ─────────────────────────────────────────────────────
-const EXAMPLES = [
-  {
-    normal: "I got a new job.",
-    linkedin:
-      "I'm beyond humbled and grateful to announce that I'm embarking on an incredible new chapter in my professional journey. 🚀\n\nThree years ago, I was just a person with a dream.\n\nToday, I'm proud to share that I've accepted a new role.\n\nThe road wasn't easy.\nThere were setbacks.\nThere were doubts.\nBut I kept going.\n\nLesson: Never stop believing in yourself. 💡\n\nTag someone who needs to hear this today! 👇\n\n#NewBeginnings #Grateful #Journey #Growth #Blessed",
-  },
-  {
-    normal: "I went to the store.",
-    linkedin:
-      "I never thought a trip to the store would teach me so much about life. 🙌\n\nYesterday, I did something radical.\n\nI went to the store.\n\nAnd as I walked those aisles, I realized: every product on that shelf represents someone's hustle, someone's dream, someone's 3 AM grind.\n\nHere's what the store taught me about success:\n1. Know what you need before you go in\n2. Stay focused — distractions are everywhere\n3. Always check the expiration date (on opportunities too)\n\nThe biggest lesson? Show up. Every single day. 💪\n\nRepost if this resonated with you! 🔥\n\n#Mindset #Leadership #GrowthMindset #LinkedInFamily",
-  },
-  {
-    normal: "I failed at something.",
-    linkedin:
-      "Unpopular opinion: Failure is the best thing that ever happened to me. 🔥\n\nI failed.\n\nCompletely.\n\nAnd it was the greatest gift I ever received.\n\nBecause in that moment of failure, I discovered something about myself that success could never have taught me.\n\nI discovered resilience.\nI discovered grit.\nI discovered that I was capable of more than I ever imagined.\n\nFailure isn't the opposite of success.\nIt's part of the journey. 🚀\n\nWhat's a failure that changed your life? Drop it in the comments. 👇\n\n#Resilience #Failure #GrowthMindset #Entrepreneurship #Hustle",
-  },
+// ─── CDN image URLs ───────────────────────────────────────────────────────────
+const GYM_BROS = [
+  "https://d2xsxph8kpxj0f.cloudfront.net/92674841/AfJ5htZ3FqVTPedGfcTxgt/gymbro1_b86d8941.png",
+  "https://d2xsxph8kpxj0f.cloudfront.net/92674841/AfJ5htZ3FqVTPedGfcTxgt/gymbro2_0864090f.png",
+  "https://d2xsxph8kpxj0f.cloudfront.net/92674841/AfJ5htZ3FqVTPedGfcTxgt/gymbro3_df5951b7.png",
 ];
+
+const LOADING_QUOTES = [
+  "Crafting your perfect LinkedIn post… 💪",
+  "Adding unnecessary vulnerability… 🥺",
+  "Inserting 47 hashtags… #Blessed",
+  "This is going to get SO many replies 🔥",
+  "Synergizing your core competencies… 🚀",
+  "Turning your mundane thought into a life lesson…",
+  "Making sure you sound humbled AND inspired…",
+  "Leveraging the paradigm shift… 💡",
+  "Your network is about to be shook 🙌",
+  "Inflating to maximum LinkedIn energy…",
+  "Adding the dramatic single-line paragraphs…",
+  "Calculating optimal emoji placement… ✅",
+];
+
+const DECODE_QUOTES = [
+  "Removing the fluff… 🧹",
+  "Translating corporate speak to English…",
+  "Stripping 47 hashtags… almost done",
+  "Finding the actual point of this post…",
+  "Decoding the vulnerability theater…",
+  "What they meant to say was…",
+  "Removing the 'humbled' and 'blessed'…",
+  "Cutting through the buzzword soup…",
+];
+
+type Size = "small" | "medium" | "large";
 
 // ─── LinkedIn Logo ────────────────────────────────────────────────────────────
 function LinkedInLogo({ className = "" }: { className?: string }) {
@@ -60,12 +69,96 @@ function LinkedInLogo({ className = "" }: { className?: string }) {
   );
 }
 
+// ─── Loading Overlay ──────────────────────────────────────────────────────────
+function LoadingOverlay({ mode }: { mode: "toLinkedIn" | "fromLinkedIn" }) {
+  const [gymBro] = useState(() => GYM_BROS[Math.floor(Math.random() * GYM_BROS.length)]);
+  const [quoteIndex, setQuoteIndex] = useState(0);
+  const quotes = mode === "toLinkedIn" ? LOADING_QUOTES : DECODE_QUOTES;
+
+  useEffect(() => {
+    const interval = setInterval(() => {
+      setQuoteIndex((i) => (i + 1) % quotes.length);
+    }, 1800);
+    return () => clearInterval(interval);
+  }, [quotes.length]);
+
+  return (
+    <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 backdrop-blur-sm">
+      <div className="bg-white rounded-2xl shadow-2xl p-8 max-w-sm w-full mx-4 flex flex-col items-center gap-5 text-center">
+        {/* Gym bro image with pulsing ring */}
+        <div className="relative">
+          <div className="absolute inset-0 rounded-full bg-primary/20 animate-ping" />
+          <img
+            src={gymBro}
+            alt="Your LinkedIn expert is working hard"
+            className="w-32 h-32 rounded-full object-cover border-4 border-primary shadow-lg relative z-10"
+          />
+        </div>
+
+        {/* Animated dots */}
+        <div className="flex gap-1.5">
+          {[0, 1, 2].map((i) => (
+            <div
+              key={i}
+              className="w-2.5 h-2.5 rounded-full bg-primary animate-bounce"
+              style={{ animationDelay: `${i * 0.15}s` }}
+            />
+          ))}
+        </div>
+
+        {/* Rotating quote */}
+        <div className="min-h-[3rem] flex items-center justify-center">
+          <p
+            key={quoteIndex}
+            className="text-foreground font-semibold text-sm leading-snug animate-in fade-in duration-500"
+          >
+            {quotes[quoteIndex]}
+          </p>
+        </div>
+
+        <p className="text-xs text-muted-foreground">
+          {mode === "toLinkedIn"
+            ? "Your LinkedIn expert is crafting the perfect post…"
+            : "Cutting through the corporate fluff…"}
+        </p>
+      </div>
+    </div>
+  );
+}
+
+// ─── Size Selector ────────────────────────────────────────────────────────────
+function SizeSelector({ value, onChange }: { value: Size; onChange: (s: Size) => void }) {
+  const sizes: { key: Size; label: string; desc: string }[] = [
+    { key: "small", label: "S", desc: "Short" },
+    { key: "medium", label: "M", desc: "Medium" },
+    { key: "large", label: "L", desc: "Epic" },
+  ];
+  return (
+    <div className="flex items-center gap-1.5">
+      <span className="text-xs text-muted-foreground mr-1 font-medium">Size:</span>
+      {sizes.map(({ key, label, desc }) => (
+        <button
+          key={key}
+          onClick={() => onChange(key)}
+          title={desc}
+          className={`w-7 h-7 rounded-md text-xs font-bold transition-all border ${
+            value === key
+              ? "bg-primary text-primary-foreground border-primary shadow-sm"
+              : "bg-background text-muted-foreground border-border hover:border-primary hover:text-primary"
+          }`}
+        >
+          {label}
+        </button>
+      ))}
+    </div>
+  );
+}
+
 // ─── Usage Bar ────────────────────────────────────────────────────────────────
 function UsageBar({ used, limit, type }: { used: number; limit: number; type: string }) {
   const pct = Math.min(100, (used / limit) * 100);
   const isNearLimit = pct >= 80;
   const isAtLimit = used >= limit;
-
   return (
     <div className="flex items-center gap-2 text-xs text-muted-foreground">
       <BarChart2 className="w-3.5 h-3.5 shrink-0" />
@@ -87,11 +180,7 @@ function UsageBar({ used, limit, type }: { used: number; limit: number; type: st
         <div className="h-1 rounded-full bg-border overflow-hidden">
           <div
             className={`h-full rounded-full transition-all ${
-              isAtLimit
-                ? "bg-destructive"
-                : isNearLimit
-                ? "bg-amber-500"
-                : "bg-primary"
+              isAtLimit ? "bg-destructive" : isNearLimit ? "bg-amber-500" : "bg-primary"
             }`}
             style={{ width: `${pct}%` }}
           />
@@ -102,6 +191,24 @@ function UsageBar({ used, limit, type }: { used: number; limit: number; type: st
 }
 
 // ─── Example Card ─────────────────────────────────────────────────────────────
+const EXAMPLES = [
+  {
+    normal: "I got a new job.",
+    linkedin:
+      "I'm beyond humbled and grateful to announce that I'm embarking on an incredible new chapter in my professional journey. 🚀\n\nThree years ago, I was just a person with a dream.\n\nToday, I'm proud to share that I've accepted a new role.\n\nThe road wasn't easy.\nThere were setbacks.\nThere were doubts.\nBut I kept going.\n\nLesson: Never stop believing in yourself. 💡\n\nTag someone who needs to hear this today! 👇\n\n#NewBeginnings #Grateful #Journey #Growth #Blessed",
+  },
+  {
+    normal: "I went to the store.",
+    linkedin:
+      "I never thought a trip to the store would teach me so much about life. 🙌\n\nYesterday, I did something radical.\n\nI went to the store.\n\nAnd as I walked those aisles, I realized: every product on that shelf represents someone's hustle, someone's dream, someone's 3 AM grind.\n\nHere's what the store taught me about success:\n1. Know what you need before you go in\n2. Stay focused — distractions are everywhere\n3. Always check the expiration date (on opportunities too)\n\nThe biggest lesson? Show up. Every single day. 💪\n\nRepost if this resonated with you! 🔥\n\n#Mindset #Leadership #GrowthMindset #LinkedInFamily",
+  },
+  {
+    normal: "I failed at something.",
+    linkedin:
+      "Unpopular opinion: Failure is the best thing that ever happened to me. 🔥\n\nI failed.\n\nCompletely.\n\nAnd it was the greatest gift I ever received.\n\nBecause in that moment of failure, I discovered something about myself that success could never have taught me.\n\nI discovered resilience.\nI discovered grit.\nI discovered that I was capable of more than I ever imagined.\n\nFailure isn't the opposite of success.\nIt's part of the journey. 🚀\n\nWhat's a failure that changed your life? Drop it in the comments. 👇\n\n#Resilience #Failure #GrowthMindset #Entrepreneurship #Hustle",
+  },
+];
+
 function ExampleCard({ normal, linkedin }: { normal: string; linkedin: string }) {
   const [expanded, setExpanded] = useState(false);
   return (
@@ -145,7 +252,7 @@ function LoginWallModal({ open, onClose }: { open: boolean; onClose: () => void 
           </div>
           <DialogTitle className="text-center text-xl">You've used your 5 free translations</DialogTitle>
           <DialogDescription className="text-center">
-            Sign in to get <strong>10 more free translations</strong> — no credit card required.
+            Sign in to get <strong>5 more free translations</strong> — no credit card required.
           </DialogDescription>
         </DialogHeader>
         <div className="space-y-3 mt-2">
@@ -156,10 +263,7 @@ function LoginWallModal({ open, onClose }: { open: boolean; onClose: () => void 
             <LogIn className="w-4 h-4" />
             Sign in to continue — it's free
           </Button>
-          <button
-            onClick={onClose}
-            className="w-full text-sm text-muted-foreground hover:text-foreground transition-colors py-1"
-          >
+          <button onClick={onClose} className="w-full text-sm text-muted-foreground hover:text-foreground transition-colors py-1">
             Maybe later
           </button>
         </div>
@@ -175,16 +279,8 @@ function LoginWallModal({ open, onClose }: { open: boolean; onClose: () => void 
 
 // ─── Upgrade Modal ────────────────────────────────────────────────────────────
 function UpgradeModal({
-  open,
-  onClose,
-  onUpgrade,
-  isLoading,
-}: {
-  open: boolean;
-  onClose: () => void;
-  onUpgrade: () => void;
-  isLoading: boolean;
-}) {
+  open, onClose, onUpgrade, isLoading,
+}: { open: boolean; onClose: () => void; onUpgrade: () => void; isLoading: boolean }) {
   return (
     <Dialog open={open} onOpenChange={onClose}>
       <DialogContent className="sm:max-w-md">
@@ -198,12 +294,7 @@ function UpgradeModal({
           </DialogDescription>
         </DialogHeader>
         <div className="bg-accent/40 rounded-xl p-4 my-2 space-y-2">
-          {[
-            "499 translations per month",
-            "Both Normal → LinkedIn and LinkedIn → Normal",
-            "Priority access to new features",
-            "Cancel anytime",
-          ].map((f) => (
+          {["499 translations per month", "Both Normal → LinkedIn and LinkedIn → Normal", "Small, Medium & Large post sizes", "Cancel anytime"].map((f) => (
             <div key={f} className="flex items-center gap-2 text-sm text-foreground">
               <Zap className="w-4 h-4 text-primary shrink-0" />
               <span>{f}</span>
@@ -219,18 +310,17 @@ function UpgradeModal({
           onClick={onUpgrade}
           disabled={isLoading}
         >
-          {isLoading ? <Loader2 className="w-4 h-4 animate-spin" /> : <Crown className="w-4 h-4" />}
+          {isLoading ? (
+            <div className="w-4 h-4 border-2 border-white border-t-transparent rounded-full animate-spin" />
+          ) : (
+            <Crown className="w-4 h-4" />
+          )}
           Upgrade for $9/month
         </Button>
-        <button
-          onClick={onClose}
-          className="w-full text-sm text-muted-foreground hover:text-foreground transition-colors py-1"
-        >
+        <button onClick={onClose} className="w-full text-sm text-muted-foreground hover:text-foreground transition-colors py-1">
           Maybe later
         </button>
-        <p className="text-xs text-muted-foreground text-center">
-          Secure payment via Stripe. Cancel anytime.
-        </p>
+        <p className="text-xs text-muted-foreground text-center">Secure payment via Stripe. Cancel anytime.</p>
       </DialogContent>
     </Dialog>
   );
@@ -241,12 +331,15 @@ export default function Home() {
   const { user, isAuthenticated } = useAuth();
   const [normalText, setNormalText] = useState("");
   const [linkedinText, setLinkedinText] = useState("");
+  const [size, setSize] = useState<Size>("medium");
   const [copiedNormal, setCopiedNormal] = useState(false);
   const [copiedLinkedIn, setCopiedLinkedIn] = useState(false);
   const [showLoginWall, setShowLoginWall] = useState(false);
   const [showUpgrade, setShowUpgrade] = useState(false);
+  const [loadingMode, setLoadingMode] = useState<"toLinkedIn" | "fromLinkedIn" | null>(null);
 
-  // Check for subscription success/cancel in URL
+  const usageUtils = trpc.useUtils().usage.status;
+
   useEffect(() => {
     const params = new URLSearchParams(window.location.search);
     if (params.get("subscription") === "success") {
@@ -259,60 +352,51 @@ export default function Home() {
     }
   }, []);
 
-  const usageUtils = trpc.useUtils().usage.status;
-
   const { data: usageData, refetch: refetchUsage } = trpc.usage.status.useQuery(undefined, {
     refetchOnWindowFocus: true,
   });
 
   const createCheckout = trpc.billing.createCheckout.useMutation({
     onSuccess: (data) => {
-      if (data.url) {
-        window.open(data.url, "_blank");
-        toast.info("Redirecting to secure checkout...");
-      }
+      if (data.url) { window.open(data.url, "_blank"); toast.info("Redirecting to secure checkout..."); }
     },
     onError: () => toast.error("Could not start checkout. Please try again."),
   });
 
   const createPortal = trpc.billing.createPortal.useMutation({
-    onSuccess: (data) => {
-      if (data.url) window.open(data.url, "_blank");
-    },
+    onSuccess: (data) => { if (data.url) window.open(data.url, "_blank"); },
     onError: () => toast.error("Could not open billing portal."),
   });
 
-  // Shared error handler for translation mutations
   const handleTranslationError = (err: { message?: string }) => {
     const msg = err?.message ?? "";
-    if (msg.includes("GUEST_LIMIT_REACHED")) {
-      setShowLoginWall(true);
-    } else if (msg.includes("FREE_LIMIT_REACHED") || msg.includes("MONTHLY_LIMIT_REACHED")) {
-      setShowUpgrade(true);
-    } else {
-      toast.error("Translation failed. Please try again.");
-    }
+    if (msg.includes("GUEST_LIMIT_REACHED")) setShowLoginWall(true);
+    else if (msg.includes("FREE_LIMIT_REACHED") || msg.includes("MONTHLY_LIMIT_REACHED")) setShowUpgrade(true);
+    else toast.error("Translation failed. Please try again.");
     refetchUsage();
+    setLoadingMode(null);
   };
 
   const toLinkedIn = trpc.translate.toLinkedIn.useMutation({
-    onSuccess: (data) => { setLinkedinText(data.result); refetchUsage(); },
+    onSuccess: (data) => { setLinkedinText(data.result); refetchUsage(); setLoadingMode(null); },
     onError: handleTranslationError,
   });
 
   const fromLinkedIn = trpc.translate.fromLinkedIn.useMutation({
-    onSuccess: (data) => { setNormalText(data.result); refetchUsage(); },
+    onSuccess: (data) => { setNormalText(data.result); refetchUsage(); setLoadingMode(null); },
     onError: handleTranslationError,
   });
 
   const handleToLinkedIn = () => {
     if (!normalText.trim()) { toast.error("Please enter some text to translate."); return; }
-    toLinkedIn.mutate({ text: normalText.trim() });
+    setLoadingMode("toLinkedIn");
+    toLinkedIn.mutate({ text: normalText.trim(), size });
   };
 
   const handleFromLinkedIn = () => {
     if (!linkedinText.trim()) { toast.error("Please enter some LinkedIn text to decode."); return; }
-    fromLinkedIn.mutate({ text: linkedinText.trim() });
+    setLoadingMode("fromLinkedIn");
+    fromLinkedIn.mutate({ text: linkedinText.trim(), size });
   };
 
   const copyToClipboard = async (text: string, type: "normal" | "linkedin") => {
@@ -329,6 +413,9 @@ export default function Home() {
 
   return (
     <div className="min-h-screen bg-background">
+      {/* Loading Overlay */}
+      {loadingMode && <LoadingOverlay mode={loadingMode} />}
+
       {/* ── Header ── */}
       <header className="bg-white border-b border-border sticky top-0 z-10 shadow-sm">
         <div className="container">
@@ -395,8 +482,8 @@ export default function Home() {
           </p>
           {!isAuthenticated && (
             <p className="mt-4 text-sm text-muted-foreground">
-              <strong>{GUEST_FREE_LIMIT} free translations</strong> — no sign-up required.
-              Sign in for {USER_FREE_LIMIT} more free, then $9/month for 499.
+              <strong>5 free translations</strong> — no sign-up required.
+              Sign in for 5 more free, then $9/month for 499.
             </p>
           )}
         </div>
@@ -405,28 +492,27 @@ export default function Home() {
       {/* ── Translator ── */}
       <section className="py-10 md:py-14">
         <div className="container max-w-5xl mx-auto">
-          {/* Usage indicator */}
-          {usageData && (
-            <div className="mb-5 max-w-sm mx-auto">
-              <UsageBar used={usageData.used} limit={usageData.limit} type={usageData.type} />
-              {!isAuthenticated && usageData.remaining <= 2 && usageData.remaining > 0 && (
-                <p className="text-xs text-amber-600 text-center mt-1.5">
-                  Only {usageData.remaining} free translation{usageData.remaining !== 1 ? "s" : ""} left today.{" "}
-                  <button onClick={() => { window.location.href = getLoginUrl(); }} className="underline font-medium">
-                    Sign in for more.
-                  </button>
-                </p>
-              )}
-              {isAuthenticated && !isSubscribed && usageData.remaining <= 3 && usageData.remaining > 0 && (
-                <p className="text-xs text-amber-600 text-center mt-1.5">
-                  Only {usageData.remaining} free translation{usageData.remaining !== 1 ? "s" : ""} left.{" "}
-                  <button onClick={() => setShowUpgrade(true)} className="underline font-medium text-primary">
-                    Upgrade for $9/month.
-                  </button>
-                </p>
-              )}
-            </div>
-          )}
+          {/* Usage + Size controls */}
+          <div className="mb-5 flex flex-col sm:flex-row items-center justify-between gap-3 max-w-3xl mx-auto">
+            {usageData && (
+              <div className="w-full sm:max-w-xs">
+                <UsageBar used={usageData.used} limit={usageData.limit} type={usageData.type} />
+                {!isAuthenticated && usageData.remaining <= 2 && usageData.remaining > 0 && (
+                  <p className="text-xs text-amber-600 mt-1">
+                    Only {usageData.remaining} free left today.{" "}
+                    <button onClick={() => { window.location.href = getLoginUrl(); }} className="underline font-medium">Sign in for more.</button>
+                  </p>
+                )}
+                {isAuthenticated && !isSubscribed && usageData.remaining <= 3 && usageData.remaining > 0 && (
+                  <p className="text-xs text-amber-600 mt-1">
+                    Only {usageData.remaining} free left.{" "}
+                    <button onClick={() => setShowUpgrade(true)} className="underline font-medium text-primary">Upgrade for $9/month.</button>
+                  </p>
+                )}
+              </div>
+            )}
+            <SizeSelector value={size} onChange={setSize} />
+          </div>
 
           <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
             {/* Normal Text Panel */}
@@ -456,7 +542,7 @@ export default function Home() {
                   size="sm"
                   className="bg-primary hover:bg-primary/90 text-primary-foreground font-semibold gap-2"
                 >
-                  {toLinkedIn.isPending ? <Loader2 className="w-3.5 h-3.5 animate-spin" /> : <ArrowLeftRight className="w-3.5 h-3.5" />}
+                  <ArrowLeftRight className="w-3.5 h-3.5" />
                   Translate to LinkedIn
                 </Button>
               </div>
@@ -493,7 +579,7 @@ export default function Home() {
                   variant="outline"
                   className="border-primary text-primary hover:bg-accent font-semibold gap-2"
                 >
-                  {fromLinkedIn.isPending ? <Loader2 className="w-3.5 h-3.5 animate-spin" /> : <ArrowLeftRight className="w-3.5 h-3.5" />}
+                  <ArrowLeftRight className="w-3.5 h-3.5" />
                   Decode to Normal
                 </Button>
               </div>
@@ -506,7 +592,7 @@ export default function Home() {
         </div>
       </section>
 
-      {/* ── Pricing Banner (for non-subscribers) ── */}
+      {/* ── Pricing Banner ── */}
       {!isSubscribed && (
         <section className="py-8 bg-primary">
           <div className="container max-w-3xl mx-auto text-center">
@@ -536,9 +622,7 @@ export default function Home() {
         <div className="container max-w-5xl mx-auto">
           <div className="text-center mb-8">
             <h2 className="text-2xl md:text-3xl font-bold text-foreground mb-2">See it in action</h2>
-            <p className="text-muted-foreground text-sm md:text-base">
-              Real examples of normal text transformed into LinkedIn-speak.
-            </p>
+            <p className="text-muted-foreground text-sm md:text-base">Real examples of normal text transformed into LinkedIn-speak.</p>
           </div>
           <div className="grid grid-cols-1 md:grid-cols-3 gap-5">
             {EXAMPLES.map((ex, i) => <ExampleCard key={i} normal={ex.normal} linkedin={ex.linkedin} />)}
@@ -553,7 +637,7 @@ export default function Home() {
           <div className="grid grid-cols-1 sm:grid-cols-3 gap-6">
             {[
               { step: "1", title: "Type your text", desc: "Enter any plain, honest thought in the Normal Text box." },
-              { step: "2", title: "Click Translate", desc: "Our AI transforms it into peak LinkedIn-speak — complete with buzzwords, emojis, and hashtags." },
+              { step: "2", title: "Pick a size & translate", desc: "Choose Small, Medium, or Large — then let the AI inflate it to peak LinkedIn energy." },
               { step: "3", title: "Copy & post", desc: "Copy the result and paste it directly into LinkedIn. Watch the engagement roll in. 🚀" },
             ].map(({ step, title, desc }) => (
               <div key={step} className="flex flex-col items-center gap-3 p-5 bg-card border border-border rounded-xl">
@@ -573,9 +657,7 @@ export default function Home() {
             <LinkedInLogo className="w-5 h-5 text-primary" />
             <span className="font-semibold text-sm text-foreground">LinkedInTranslator.com</span>
           </div>
-          <p className="text-xs text-muted-foreground">
-            Not affiliated with LinkedIn. Built for laughs and productivity.
-          </p>
+          <p className="text-xs text-muted-foreground">Not affiliated with LinkedIn. Built for laughs and productivity.</p>
         </div>
       </footer>
 

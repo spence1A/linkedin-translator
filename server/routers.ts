@@ -28,7 +28,15 @@ const stripe = new Stripe(process.env.STRIPE_SECRET_KEY ?? "", {
 });
 
 // ── LLM prompts ───────────────────────────────────────────────────────────────
-const TO_LINKEDIN_SYSTEM_PROMPT = `You are a LinkedIn-speak translator. Your job is to transform plain, honest, normal text into the quintessential LinkedIn post style.
+function getToLinkedInPrompt(size: "small" | "medium" | "large"): string {
+  const sizeInstructions = {
+    small: `Keep the output SHORT — 3 to 5 sentences max, 1-2 emojis, 2-3 hashtags. A punchy micro-post.`,
+    medium: `Keep the output MEDIUM length — around 8-12 lines, a few dramatic paragraph breaks, 3-4 emojis, 4-5 hashtags. A typical LinkedIn post.`,
+    large: `Make the output LONG and EPIC — 20+ lines, lots of dramatic single-sentence paragraphs, a numbered list, a big takeaway section, 6+ emojis, 6+ hashtags. Maximum LinkedIn energy.`,
+  };
+  return `You are a LinkedIn-speak translator. Your job is to transform plain, honest, normal text into the quintessential LinkedIn post style.
+
+Size instruction: ${sizeInstructions[size]}
 
 LinkedIn-speak characteristics to apply:
 - Start with a hook or dramatic one-liner (e.g., "I never thought I'd say this, but...", "Unpopular opinion:", "3 years ago, I was...")
@@ -44,8 +52,17 @@ LinkedIn-speak characteristics to apply:
 - Add hashtags at the end: #Leadership #Growth #Mindset #Grateful #LinkedInFamily
 
 Transform the input text into this style. Keep the core meaning but inflate it dramatically. Output only the LinkedIn post, nothing else.`;
+}
 
-const FROM_LINKEDIN_SYSTEM_PROMPT = `You are a LinkedIn-speak decoder. Your job is to strip away all the corporate fluff, buzzwords, and performative language from LinkedIn posts and translate them back into plain, honest, direct English.
+function getFromLinkedInPrompt(size: "small" | "medium" | "large"): string {
+  const sizeInstructions = {
+    small: `Output only 1-2 short, blunt sentences. Strip everything down to the bare minimum.`,
+    medium: `Output 2-4 plain sentences. Be direct and clear.`,
+    large: `Output a full plain-English paragraph or two if needed, capturing all the actual information buried in the LinkedIn post.`,
+  };
+  return `You are a LinkedIn-speak decoder. Your job is to strip away all the corporate fluff, buzzwords, and performative language from LinkedIn posts and translate them back into plain, honest, direct English.
+
+Size instruction: ${sizeInstructions[size]}
 
 Remove:
 - Corporate buzzwords and jargon
@@ -64,6 +81,9 @@ Replace with:
 - Honest, concise communication
 
 Output only the plain English translation, nothing else.`;
+}
+
+
 
 // ── Helper: get client IP ─────────────────────────────────────────────────────
 function getClientIp(req: { headers: Record<string, string | string[] | undefined>; socket?: { remoteAddress?: string } }): string {
@@ -123,7 +143,7 @@ export const appRouter = router({
   // ── Translation ─────────────────────────────────────────────────────────────
   translate: router({
     toLinkedIn: publicProcedure
-      .input(z.object({ text: z.string().min(1).max(5000) }))
+      .input(z.object({ text: z.string().min(1).max(5000), size: z.enum(["small", "medium", "large"]).default("medium") }))
       .mutation(async ({ input, ctx }) => {
         // Enforce limits
         if (ctx.user) {
@@ -146,7 +166,7 @@ export const appRouter = router({
 
         const response = await invokeLLM({
           messages: [
-            { role: "system", content: TO_LINKEDIN_SYSTEM_PROMPT },
+            { role: "system", content: getToLinkedInPrompt(input.size) },
             { role: "user", content: input.text },
           ],
         });
@@ -156,7 +176,7 @@ export const appRouter = router({
       }),
 
     fromLinkedIn: publicProcedure
-      .input(z.object({ text: z.string().min(1).max(5000) }))
+      .input(z.object({ text: z.string().min(1).max(5000), size: z.enum(["small", "medium", "large"]).default("medium") }))
       .mutation(async ({ input, ctx }) => {
         // Enforce limits
         if (ctx.user) {
@@ -179,7 +199,7 @@ export const appRouter = router({
 
         const response = await invokeLLM({
           messages: [
-            { role: "system", content: FROM_LINKEDIN_SYSTEM_PROMPT },
+            { role: "system", content: getFromLinkedInPrompt(input.size) },
             { role: "user", content: input.text },
           ],
         });

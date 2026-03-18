@@ -1,4 +1,4 @@
-import { and, eq } from "drizzle-orm";
+import { and, eq, sql } from "drizzle-orm";
 import { getDb } from "./db";
 import { ipUsage, userUsage, users } from "../drizzle/schema";
 import { createHash } from "crypto";
@@ -38,19 +38,13 @@ export async function incrementGuestUsage(ip: string): Promise<void> {
   if (!db) return;
   const hash = hashIp(ip);
   const today = todayUTC();
+  // Single upsert using Drizzle's onDuplicateKeyUpdate with sql helper for atomic increment
   await db
     .insert(ipUsage)
     .values({ ipHash: hash, usageDate: today, translationCount: 1 })
-    .onDuplicateKeyUpdate({ set: { translationCount: db.$count(ipUsage) } });
-
-  // Use raw SQL increment to avoid race conditions
-  await db.execute(
-    `INSERT INTO ip_usage (ipHash, usageDate, translationCount)
-     VALUES (?, ?, 1)
-     ON DUPLICATE KEY UPDATE translationCount = translationCount + 1`
-    // @ts-expect-error drizzle execute accepts array params
-    , [hash, today]
-  );
+    .onDuplicateKeyUpdate({
+      set: { translationCount: sql`${ipUsage.translationCount} + 1` },
+    });
 }
 
 // ── Logged-in user usage ──────────────────────────────────────────────────────
@@ -71,13 +65,13 @@ export async function incrementUserUsage(userId: number): Promise<void> {
   const db = await getDb();
   if (!db) return;
   const month = currentBillingMonth();
-  await db.execute(
-    `INSERT INTO user_usage (userId, billingMonth, translationCount)
-     VALUES (?, ?, 1)
-     ON DUPLICATE KEY UPDATE translationCount = translationCount + 1`
-    // @ts-expect-error drizzle execute accepts array params
-    , [userId, month]
-  );
+  // Single upsert using Drizzle's onDuplicateKeyUpdate with sql helper for atomic increment
+  await db
+    .insert(userUsage)
+    .values({ userId, billingMonth: month, translationCount: 1 })
+    .onDuplicateKeyUpdate({
+      set: { translationCount: sql`${userUsage.translationCount} + 1` },
+    });
 }
 
 // ── Subscription helpers ──────────────────────────────────────────────────────

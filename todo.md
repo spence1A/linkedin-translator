@@ -29,3 +29,13 @@
 - [x] Frontend: header shows Upgrade button or Pro badge + manage billing
 - [x] Frontend: success/cancel URL handling after Stripe checkout
 - [x] Write tests for usage enforcement logic (13 tests passing)
+
+## New Features (Round 2)
+
+- [x] Upload gym bro images to CDN
+- [x] Fix DB bug: user_usage INSERT ON DUPLICATE KEY UPDATE
+- [x] Update guest free limit to 5 (confirmed)
+- [x] Add Small/Medium/Large size selector to translation interface
+- [x] Update LLM prompts to respect size parameter
+- [x] Build loading animation overlay with random gym bro image + funny quote
+- [x] Update tests for size parameter (16 tests passing)
