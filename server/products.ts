@@ -17,7 +17,7 @@ export const PLANS = {
 export const GUEST_FREE_LIMIT = 5;
 
 /** Free quota for logged-in users who have NOT subscribed (lifetime total) */
-export const USER_FREE_LIMIT = 20;
+export const USER_FREE_LIMIT = 10;
 
 /** Translations included per month for Pro subscribers */
 export const PRO_MONTHLY_LIMIT = 499;

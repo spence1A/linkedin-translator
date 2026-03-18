@@ -240,7 +240,7 @@ function LoginWallModal({ open, onClose }: { open: boolean; onClose: () => void 
           </div>
           <DialogTitle className="text-center text-xl">You've used your 5 free translations</DialogTitle>
           <DialogDescription className="text-center">
-            Sign in to get <strong>20 more free translations</strong> — no credit card required.
+            Sign in to get <strong>10 more free translations</strong> — no credit card required.
           </DialogDescription>
         </DialogHeader>
         <div className="space-y-3 mt-2">
@@ -478,7 +478,7 @@ export default function Home() {
               >
                 Sign in
               </button>{" "}
-              for 20 more free.
+              for 10 more free.
             </p>
           )}
           {isAuthenticated && (
@@ -501,7 +501,7 @@ export default function Home() {
                 {!isAuthenticated && usageData.remaining <= 2 && usageData.remaining > 0 && (
                   <p className="text-xs text-amber-600 mt-1">
                     Only {usageData.remaining} free left today.{" "}
-                    <button onClick={() => { window.location.href = getLoginUrl(); }} className="underline font-medium">Sign in for 20 more.</button>
+                    <button onClick={() => { window.location.href = getLoginUrl(); }} className="underline font-medium">Sign in for 10 more.</button>
                   </p>
                 )}
                 {isAuthenticated && usageData.remaining <= 5 && usageData.remaining > 0 && (

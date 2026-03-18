@@ -130,7 +130,7 @@ describe("translate - guest limit enforcement", () => {
 
   it("blocks free user when free limit is reached", async () => {
     const { getUserUsageThisMonth } = await import("./usageDb");
-    vi.mocked(getUserUsageThisMonth).mockResolvedValueOnce(20);
+    vi.mocked(getUserUsageThisMonth).mockResolvedValueOnce(10);
 
     const caller = appRouter.createCaller(makeUserCtx());
     await expect(caller.translate.toLinkedIn({ text: "Hello" })).rejects.toThrow("FREE_LIMIT_REACHED");
