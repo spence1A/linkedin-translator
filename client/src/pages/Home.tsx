@@ -1,4 +1,4 @@
-import { useState, useEffect, useRef } from "react";
+import { useState, useEffect } from "react";
 import { trpc } from "@/lib/trpc";
 import { useAuth } from "@/_core/hooks/useAuth";
 import { getLoginUrl } from "@/const";
@@ -20,9 +20,8 @@ import {
   ChevronDown,
   ChevronUp,
   LogIn,
-  Crown,
-  Zap,
   BarChart2,
+  Twitter,
 } from "lucide-react";
 
 // ─── CDN image URLs ───────────────────────────────────────────────────────────
@@ -32,7 +31,7 @@ const GYM_BROS = [
   "https://d2xsxph8kpxj0f.cloudfront.net/92674841/AfJ5htZ3FqVTPedGfcTxgt/gymbro3_df5951b7.png",
 ];
 
-const LOADING_QUOTES = [
+const LOADING_QUOTES_TO_LINKEDIN = [
   "Crafting your perfect LinkedIn post… 💪",
   "Adding unnecessary vulnerability… 🥺",
   "Inserting 47 hashtags… #Blessed",
@@ -45,9 +44,22 @@ const LOADING_QUOTES = [
   "Inflating to maximum LinkedIn energy…",
   "Adding the dramatic single-line paragraphs…",
   "Calculating optimal emoji placement… ✅",
+  "Sprinkling in some 'I almost gave up' energy…",
+  "Turning a grocery run into a TED Talk…",
+  "Making sure every sentence gets its own line.",
+  "Adding 'I was humbled' for the third time…",
+  "Consulting the LinkedIn algorithm gods…",
+  "This post is going to go absolutely viral. Trust.",
+  "Injecting 'growth mindset' into the bloodstream…",
+  "Tagging your entire network in 3… 2… 1…",
+  "Transforming facts into feelings… 🫶",
+  "Finding the deeper meaning in your lunch order…",
+  "This will definitely get 847 reactions.",
+  "Polishing your thought leadership credentials…",
+  "Adding 'I never thought I'd say this, but…'",
 ];
 
-const DECODE_QUOTES = [
+const LOADING_QUOTES_FROM_LINKEDIN = [
   "Removing the fluff… 🧹",
   "Translating corporate speak to English…",
   "Stripping 47 hashtags… almost done",
@@ -56,6 +68,18 @@ const DECODE_QUOTES = [
   "What they meant to say was…",
   "Removing the 'humbled' and 'blessed'…",
   "Cutting through the buzzword soup…",
+  "Deleting the unnecessary line breaks…",
+  "Subtracting the synergy… carry the pivot…",
+  "Locating the one sentence of actual content…",
+  "Translating 'circle back' to 'talk later'…",
+  "Removing 14 fire emojis… done.",
+  "Collapsing 20 paragraphs into 2 sentences…",
+  "Extracting the signal from the noise…",
+  "Unpacking the 'unpack'…",
+  "Replacing 'journey' with 'experience'…",
+  "Deleting the call to action nobody asked for…",
+  "The actual message was 8 words long.",
+  "Removing 'I was scared' from a post about lunch…",
 ];
 
 type Size = "small" | "medium" | "large";
@@ -73,7 +97,7 @@ function LinkedInLogo({ className = "" }: { className?: string }) {
 function LoadingOverlay({ mode }: { mode: "toLinkedIn" | "fromLinkedIn" }) {
   const [gymBro] = useState(() => GYM_BROS[Math.floor(Math.random() * GYM_BROS.length)]);
   const [quoteIndex, setQuoteIndex] = useState(0);
-  const quotes = mode === "toLinkedIn" ? LOADING_QUOTES : DECODE_QUOTES;
+  const quotes = mode === "toLinkedIn" ? LOADING_QUOTES_TO_LINKEDIN : LOADING_QUOTES_FROM_LINKEDIN;
 
   useEffect(() => {
     const interval = setInterval(() => {
@@ -85,7 +109,6 @@ function LoadingOverlay({ mode }: { mode: "toLinkedIn" | "fromLinkedIn" }) {
   return (
     <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 backdrop-blur-sm">
       <div className="bg-white rounded-2xl shadow-2xl p-8 max-w-sm w-full mx-4 flex flex-col items-center gap-5 text-center">
-        {/* Gym bro image with pulsing ring */}
         <div className="relative">
           <div className="absolute inset-0 rounded-full bg-primary/20 animate-ping" />
           <img
@@ -94,8 +117,6 @@ function LoadingOverlay({ mode }: { mode: "toLinkedIn" | "fromLinkedIn" }) {
             className="w-32 h-32 rounded-full object-cover border-4 border-primary shadow-lg relative z-10"
           />
         </div>
-
-        {/* Animated dots */}
         <div className="flex gap-1.5">
           {[0, 1, 2].map((i) => (
             <div
@@ -105,8 +126,6 @@ function LoadingOverlay({ mode }: { mode: "toLinkedIn" | "fromLinkedIn" }) {
             />
           ))}
         </div>
-
-        {/* Rotating quote */}
         <div className="min-h-[3rem] flex items-center justify-center">
           <p
             key={quoteIndex}
@@ -115,7 +134,6 @@ function LoadingOverlay({ mode }: { mode: "toLinkedIn" | "fromLinkedIn" }) {
             {quotes[quoteIndex]}
           </p>
         </div>
-
         <p className="text-xs text-muted-foreground">
           {mode === "toLinkedIn"
             ? "Your LinkedIn expert is crafting the perfect post…"
@@ -171,11 +189,6 @@ function UsageBar({ used, limit, type }: { used: number; limit: number; type: st
               ? `${used} / ${limit} free today`
               : `${used} / ${limit} free`}
           </span>
-          {type === "subscribed" && (
-            <span className="flex items-center gap-1 text-primary font-medium">
-              <Crown className="w-3 h-3" /> Pro
-            </span>
-          )}
         </div>
         <div className="h-1 rounded-full bg-border overflow-hidden">
           <div
@@ -187,6 +200,104 @@ function UsageBar({ used, limit, type }: { used: number; limit: number; type: st
         </div>
       </div>
     </div>
+  );
+}
+
+// ─── Tweet Button ─────────────────────────────────────────────────────────────
+function TweetButton({ text, mode }: { text: string; mode: "toLinkedIn" | "fromLinkedIn" }) {
+  const tweetText =
+    mode === "toLinkedIn"
+      ? `I just translated my thoughts into LinkedIn-speak and I can't stop laughing 😂\n\nlinkedintranslator.com`
+      : `I just decoded a LinkedIn post into plain English and wow 💀\n\nlinkedintranslator.com`;
+
+  const handleTweet = () => {
+    const url = `https://twitter.com/intent/tweet?text=${encodeURIComponent(tweetText)}`;
+    window.open(url, "_blank", "noopener,noreferrer");
+  };
+
+  if (!text) return null;
+
+  return (
+    <button
+      onClick={handleTweet}
+      className="flex items-center gap-1.5 text-xs text-muted-foreground hover:text-[#1DA1F2] transition-colors"
+      title="Share on Twitter / X"
+    >
+      <Twitter className="w-3.5 h-3.5" />
+      Share
+    </button>
+  );
+}
+
+// ─── Login Wall Modal ─────────────────────────────────────────────────────────
+function LoginWallModal({ open, onClose }: { open: boolean; onClose: () => void }) {
+  return (
+    <Dialog open={open} onOpenChange={onClose}>
+      <DialogContent className="sm:max-w-md">
+        <DialogHeader>
+          <div className="flex items-center justify-center w-12 h-12 rounded-full bg-accent mx-auto mb-3">
+            <LinkedInLogo className="w-6 h-6 text-primary" />
+          </div>
+          <DialogTitle className="text-center text-xl">You've used your 5 free translations</DialogTitle>
+          <DialogDescription className="text-center">
+            Sign in to get <strong>20 more free translations</strong> — no credit card required.
+          </DialogDescription>
+        </DialogHeader>
+        <div className="space-y-3 mt-2">
+          <Button
+            className="w-full bg-primary hover:bg-primary/90 text-primary-foreground font-semibold gap-2"
+            onClick={() => { window.location.href = getLoginUrl(); }}
+          >
+            <LogIn className="w-4 h-4" />
+            Sign in to continue — it's free
+          </Button>
+          <button onClick={onClose} className="w-full text-sm text-muted-foreground hover:text-foreground transition-colors py-1">
+            Maybe later
+          </button>
+        </div>
+      </DialogContent>
+    </Dialog>
+  );
+}
+
+// ─── Limit Reached Modal ──────────────────────────────────────────────────────
+function LimitReachedModal({ open, onClose }: { open: boolean; onClose: () => void }) {
+  return (
+    <Dialog open={open} onOpenChange={onClose}>
+      <DialogContent className="sm:max-w-md">
+        <DialogHeader>
+          <div className="flex items-center justify-center w-14 h-14 rounded-full bg-accent mx-auto mb-3">
+            <span className="text-3xl">💪</span>
+          </div>
+          <DialogTitle className="text-center text-xl">You're crushing it!</DialogTitle>
+          <DialogDescription className="text-center text-base">
+            You've used all your free translations. You're clearly a LinkedIn power user.
+          </DialogDescription>
+        </DialogHeader>
+        <div className="bg-accent/40 rounded-xl p-4 my-2 text-center">
+          <p className="text-sm font-semibold text-foreground mb-1">Paid subscriptions coming soon 🚀</p>
+          <p className="text-xs text-muted-foreground">
+            We're working on a Pro plan. Check back soon for unlimited access.
+          </p>
+        </div>
+        <div className="flex flex-col gap-2">
+          <Button
+            className="w-full bg-[#1DA1F2] hover:bg-[#1a8fd1] text-white font-semibold gap-2"
+            onClick={() => {
+              const tweet = `I just ran out of free translations on linkedintranslator.com and I need more immediately 😭\n\n@linkedintranslator hurry up with the paid plan`;
+              window.open(`https://twitter.com/intent/tweet?text=${encodeURIComponent(tweet)}`, "_blank", "noopener,noreferrer");
+              onClose();
+            }}
+          >
+            <Twitter className="w-4 h-4" />
+            Demand more translations on Twitter
+          </Button>
+          <button onClick={onClose} className="w-full text-sm text-muted-foreground hover:text-foreground transition-colors py-1">
+            I'll wait patiently
+          </button>
+        </div>
+      </DialogContent>
+    </Dialog>
   );
 }
 
@@ -241,91 +352,6 @@ function ExampleCard({ normal, linkedin }: { normal: string; linkedin: string })
   );
 }
 
-// ─── Login Wall Modal ─────────────────────────────────────────────────────────
-function LoginWallModal({ open, onClose }: { open: boolean; onClose: () => void }) {
-  return (
-    <Dialog open={open} onOpenChange={onClose}>
-      <DialogContent className="sm:max-w-md">
-        <DialogHeader>
-          <div className="flex items-center justify-center w-12 h-12 rounded-full bg-accent mx-auto mb-3">
-            <LinkedInLogo className="w-6 h-6 text-primary" />
-          </div>
-          <DialogTitle className="text-center text-xl">You've used your 5 free translations</DialogTitle>
-          <DialogDescription className="text-center">
-            Sign in to get <strong>5 more free translations</strong> — no credit card required.
-          </DialogDescription>
-        </DialogHeader>
-        <div className="space-y-3 mt-2">
-          <Button
-            className="w-full bg-primary hover:bg-primary/90 text-primary-foreground font-semibold gap-2"
-            onClick={() => { window.location.href = getLoginUrl(); }}
-          >
-            <LogIn className="w-4 h-4" />
-            Sign in to continue — it's free
-          </Button>
-          <button onClick={onClose} className="w-full text-sm text-muted-foreground hover:text-foreground transition-colors py-1">
-            Maybe later
-          </button>
-        </div>
-        <div className="border-t border-border pt-4 mt-2">
-          <p className="text-xs text-muted-foreground text-center">
-            After your free uses, unlock <strong>499 translations/month</strong> for just <strong>$9/month</strong>.
-          </p>
-        </div>
-      </DialogContent>
-    </Dialog>
-  );
-}
-
-// ─── Upgrade Modal ────────────────────────────────────────────────────────────
-function UpgradeModal({
-  open, onClose, onUpgrade, isLoading,
-}: { open: boolean; onClose: () => void; onUpgrade: () => void; isLoading: boolean }) {
-  return (
-    <Dialog open={open} onOpenChange={onClose}>
-      <DialogContent className="sm:max-w-md">
-        <DialogHeader>
-          <div className="flex items-center justify-center w-12 h-12 rounded-full bg-primary/10 mx-auto mb-3">
-            <Crown className="w-6 h-6 text-primary" />
-          </div>
-          <DialogTitle className="text-center text-xl">Upgrade to Pro</DialogTitle>
-          <DialogDescription className="text-center">
-            You've used all your free translations. Unlock unlimited access.
-          </DialogDescription>
-        </DialogHeader>
-        <div className="bg-accent/40 rounded-xl p-4 my-2 space-y-2">
-          {["499 translations per month", "Both Normal → LinkedIn and LinkedIn → Normal", "Small, Medium & Large post sizes", "Cancel anytime"].map((f) => (
-            <div key={f} className="flex items-center gap-2 text-sm text-foreground">
-              <Zap className="w-4 h-4 text-primary shrink-0" />
-              <span>{f}</span>
-            </div>
-          ))}
-        </div>
-        <div className="text-center mb-2">
-          <span className="text-3xl font-extrabold text-foreground">$9</span>
-          <span className="text-muted-foreground text-sm">/month</span>
-        </div>
-        <Button
-          className="w-full bg-primary hover:bg-primary/90 text-primary-foreground font-bold gap-2 py-5"
-          onClick={onUpgrade}
-          disabled={isLoading}
-        >
-          {isLoading ? (
-            <div className="w-4 h-4 border-2 border-white border-t-transparent rounded-full animate-spin" />
-          ) : (
-            <Crown className="w-4 h-4" />
-          )}
-          Upgrade for $9/month
-        </Button>
-        <button onClick={onClose} className="w-full text-sm text-muted-foreground hover:text-foreground transition-colors py-1">
-          Maybe later
-        </button>
-        <p className="text-xs text-muted-foreground text-center">Secure payment via Stripe. Cancel anytime.</p>
-      </DialogContent>
-    </Dialog>
-  );
-}
-
 // ─── Main Page ────────────────────────────────────────────────────────────────
 export default function Home() {
   const { user, isAuthenticated } = useAuth();
@@ -335,55 +361,40 @@ export default function Home() {
   const [copiedNormal, setCopiedNormal] = useState(false);
   const [copiedLinkedIn, setCopiedLinkedIn] = useState(false);
   const [showLoginWall, setShowLoginWall] = useState(false);
-  const [showUpgrade, setShowUpgrade] = useState(false);
+  const [showLimitReached, setShowLimitReached] = useState(false);
   const [loadingMode, setLoadingMode] = useState<"toLinkedIn" | "fromLinkedIn" | null>(null);
-
-  const usageUtils = trpc.useUtils().usage.status;
-
-  useEffect(() => {
-    const params = new URLSearchParams(window.location.search);
-    if (params.get("subscription") === "success") {
-      toast.success("You're now a Pro member! Enjoy 499 translations/month. 🚀");
-      window.history.replaceState({}, "", "/");
-      usageUtils.invalidate();
-    } else if (params.get("subscription") === "cancelled") {
-      toast.info("Checkout cancelled. You can upgrade anytime.");
-      window.history.replaceState({}, "", "/");
-    }
-  }, []);
+  const [lastTranslationMode, setLastTranslationMode] = useState<"toLinkedIn" | "fromLinkedIn">("toLinkedIn");
 
   const { data: usageData, refetch: refetchUsage } = trpc.usage.status.useQuery(undefined, {
     refetchOnWindowFocus: true,
   });
 
-  const createCheckout = trpc.billing.createCheckout.useMutation({
-    onSuccess: (data) => {
-      if (data.url) { window.open(data.url, "_blank"); toast.info("Redirecting to secure checkout..."); }
-    },
-    onError: () => toast.error("Could not start checkout. Please try again."),
-  });
-
-  const createPortal = trpc.billing.createPortal.useMutation({
-    onSuccess: (data) => { if (data.url) window.open(data.url, "_blank"); },
-    onError: () => toast.error("Could not open billing portal."),
-  });
-
   const handleTranslationError = (err: { message?: string }) => {
     const msg = err?.message ?? "";
     if (msg.includes("GUEST_LIMIT_REACHED")) setShowLoginWall(true);
-    else if (msg.includes("FREE_LIMIT_REACHED") || msg.includes("MONTHLY_LIMIT_REACHED")) setShowUpgrade(true);
+    else if (msg.includes("FREE_LIMIT_REACHED") || msg.includes("MONTHLY_LIMIT_REACHED")) setShowLimitReached(true);
     else toast.error("Translation failed. Please try again.");
     refetchUsage();
     setLoadingMode(null);
   };
 
   const toLinkedIn = trpc.translate.toLinkedIn.useMutation({
-    onSuccess: (data) => { setLinkedinText(data.result); refetchUsage(); setLoadingMode(null); },
+    onSuccess: (data) => {
+      setLinkedinText(data.result);
+      setLastTranslationMode("toLinkedIn");
+      refetchUsage();
+      setLoadingMode(null);
+    },
     onError: handleTranslationError,
   });
 
   const fromLinkedIn = trpc.translate.fromLinkedIn.useMutation({
-    onSuccess: (data) => { setNormalText(data.result); refetchUsage(); setLoadingMode(null); },
+    onSuccess: (data) => {
+      setNormalText(data.result);
+      setLastTranslationMode("fromLinkedIn");
+      refetchUsage();
+      setLoadingMode(null);
+    },
     onError: handleTranslationError,
   });
 
@@ -409,11 +420,8 @@ export default function Home() {
     } catch { toast.error("Failed to copy."); }
   };
 
-  const isSubscribed = usageData?.type === "subscribed";
-
   return (
     <div className="min-h-screen bg-background">
-      {/* Loading Overlay */}
       {loadingMode && <LoadingOverlay mode={loadingMode} />}
 
       {/* ── Header ── */}
@@ -426,30 +434,11 @@ export default function Home() {
                 LinkedIn<span className="text-primary">Translator</span>
               </span>
             </div>
-            <div className="flex items-center gap-2">
+            <div className="flex items-center gap-3">
               {isAuthenticated ? (
-                <>
-                  {isSubscribed ? (
-                    <button
-                      onClick={() => createPortal.mutate()}
-                      className="flex items-center gap-1.5 text-xs font-semibold text-primary hover:text-primary/80 transition-colors"
-                    >
-                      <Crown className="w-3.5 h-3.5" /> Pro
-                    </button>
-                  ) : (
-                    <Button
-                      size="sm"
-                      variant="outline"
-                      className="border-primary text-primary hover:bg-accent text-xs font-semibold gap-1.5 hidden sm:flex"
-                      onClick={() => setShowUpgrade(true)}
-                    >
-                      <Crown className="w-3.5 h-3.5" /> Upgrade
-                    </Button>
-                  )}
-                  <span className="text-xs text-muted-foreground hidden sm:block">
-                    {user?.name ?? user?.email ?? "Signed in"}
-                  </span>
-                </>
+                <span className="text-xs text-muted-foreground hidden sm:block">
+                  {user?.name ?? user?.email ?? "Signed in"}
+                </span>
               ) : (
                 <Button
                   size="sm"
@@ -482,8 +471,20 @@ export default function Home() {
           </p>
           {!isAuthenticated && (
             <p className="mt-4 text-sm text-muted-foreground">
-              <strong>5 free translations</strong> — no sign-up required.
-              Sign in for 5 more free, then $9/month for 499.
+              <strong>5 free translations</strong> — no sign-up required.{" "}
+              <button
+                onClick={() => { window.location.href = getLoginUrl(); }}
+                className="text-primary underline font-medium hover:text-primary/80 transition-colors"
+              >
+                Sign in
+              </button>{" "}
+              for 20 more free.
+            </p>
+          )}
+          {isAuthenticated && (
+            <p className="mt-4 text-sm text-muted-foreground">
+              Welcome back, <strong>{user?.name ?? "friend"}</strong>! You have{" "}
+              <strong>{usageData?.remaining ?? "…"} free translations</strong> remaining.
             </p>
           )}
         </div>
@@ -500,13 +501,12 @@ export default function Home() {
                 {!isAuthenticated && usageData.remaining <= 2 && usageData.remaining > 0 && (
                   <p className="text-xs text-amber-600 mt-1">
                     Only {usageData.remaining} free left today.{" "}
-                    <button onClick={() => { window.location.href = getLoginUrl(); }} className="underline font-medium">Sign in for more.</button>
+                    <button onClick={() => { window.location.href = getLoginUrl(); }} className="underline font-medium">Sign in for 20 more.</button>
                   </p>
                 )}
-                {isAuthenticated && !isSubscribed && usageData.remaining <= 3 && usageData.remaining > 0 && (
+                {isAuthenticated && usageData.remaining <= 5 && usageData.remaining > 0 && (
                   <p className="text-xs text-amber-600 mt-1">
-                    Only {usageData.remaining} free left.{" "}
-                    <button onClick={() => setShowUpgrade(true)} className="underline font-medium text-primary">Upgrade for $9/month.</button>
+                    Only {usageData.remaining} free translations left.
                   </p>
                 )}
               </div>
@@ -519,14 +519,17 @@ export default function Home() {
             <div className="bg-card border border-border rounded-xl shadow-sm flex flex-col overflow-hidden">
               <div className="flex items-center justify-between px-4 py-3 border-b border-border bg-secondary/40">
                 <span className="font-semibold text-sm text-foreground">Normal Text</span>
-                <button
-                  onClick={() => copyToClipboard(normalText, "normal")}
-                  disabled={!normalText}
-                  className="flex items-center gap-1.5 text-xs text-muted-foreground hover:text-primary transition-colors disabled:opacity-40 disabled:cursor-not-allowed"
-                >
-                  {copiedNormal ? <Check className="w-3.5 h-3.5 text-green-600" /> : <Copy className="w-3.5 h-3.5" />}
-                  {copiedNormal ? "Copied!" : "Copy"}
-                </button>
+                <div className="flex items-center gap-3">
+                  <TweetButton text={normalText} mode="fromLinkedIn" />
+                  <button
+                    onClick={() => copyToClipboard(normalText, "normal")}
+                    disabled={!normalText}
+                    className="flex items-center gap-1.5 text-xs text-muted-foreground hover:text-primary transition-colors disabled:opacity-40 disabled:cursor-not-allowed"
+                  >
+                    {copiedNormal ? <Check className="w-3.5 h-3.5 text-green-600" /> : <Copy className="w-3.5 h-3.5" />}
+                    {copiedNormal ? "Copied!" : "Copy"}
+                  </button>
+                </div>
               </div>
               <Textarea
                 value={normalText}
@@ -555,14 +558,17 @@ export default function Home() {
                   <LinkedInLogo className="w-4 h-4 text-primary" />
                   <span className="font-semibold text-sm text-foreground">LinkedIn Speak</span>
                 </div>
-                <button
-                  onClick={() => copyToClipboard(linkedinText, "linkedin")}
-                  disabled={!linkedinText}
-                  className="flex items-center gap-1.5 text-xs text-muted-foreground hover:text-primary transition-colors disabled:opacity-40 disabled:cursor-not-allowed"
-                >
-                  {copiedLinkedIn ? <Check className="w-3.5 h-3.5 text-green-600" /> : <Copy className="w-3.5 h-3.5" />}
-                  {copiedLinkedIn ? "Copied!" : "Copy"}
-                </button>
+                <div className="flex items-center gap-3">
+                  <TweetButton text={linkedinText} mode="toLinkedIn" />
+                  <button
+                    onClick={() => copyToClipboard(linkedinText, "linkedin")}
+                    disabled={!linkedinText}
+                    className="flex items-center gap-1.5 text-xs text-muted-foreground hover:text-primary transition-colors disabled:opacity-40 disabled:cursor-not-allowed"
+                  >
+                    {copiedLinkedIn ? <Check className="w-3.5 h-3.5 text-green-600" /> : <Copy className="w-3.5 h-3.5" />}
+                    {copiedLinkedIn ? "Copied!" : "Copy"}
+                  </button>
+                </div>
               </div>
               <Textarea
                 value={linkedinText}
@@ -591,31 +597,6 @@ export default function Home() {
           </p>
         </div>
       </section>
-
-      {/* ── Pricing Banner ── */}
-      {!isSubscribed && (
-        <section className="py-8 bg-primary">
-          <div className="container max-w-3xl mx-auto text-center">
-            <h2 className="text-xl md:text-2xl font-bold text-white mb-2">
-              Unlock 499 translations/month for $9
-            </h2>
-            <p className="text-primary-foreground/80 text-sm mb-5">
-              Cancel anytime. No hidden fees. Secure payment via Stripe.
-            </p>
-            <Button
-              size="lg"
-              className="bg-white text-primary hover:bg-white/90 font-bold gap-2 shadow-md"
-              onClick={() => {
-                if (!isAuthenticated) { window.location.href = getLoginUrl(); }
-                else { setShowUpgrade(true); }
-              }}
-            >
-              <Crown className="w-4 h-4" />
-              Get Pro — $9/month
-            </Button>
-          </div>
-        </section>
-      )}
 
       {/* ── Examples ── */}
       <section className="py-10 md:py-14 bg-white border-t border-border">
@@ -663,12 +644,7 @@ export default function Home() {
 
       {/* ── Modals ── */}
       <LoginWallModal open={showLoginWall} onClose={() => setShowLoginWall(false)} />
-      <UpgradeModal
-        open={showUpgrade}
-        onClose={() => setShowUpgrade(false)}
-        onUpgrade={() => { createCheckout.mutate(); }}
-        isLoading={createCheckout.isPending}
-      />
+      <LimitReachedModal open={showLimitReached} onClose={() => setShowLimitReached(false)} />
     </div>
   );
 }

@@ -39,3 +39,12 @@
 - [x] Update LLM prompts to respect size parameter
 - [x] Build loading animation overlay with random gym bro image + funny quote
 - [x] Update tests for size parameter (16 tests passing)
+
+## Round 3 Changes
+
+- [x] Keep guests at 5 free/day, give logged-in users 20 free translations
+- [x] Remove Stripe upgrade modal / paywall — replace with "Subscription coming soon" message
+- [x] Remove pricing banner section
+- [x] Remove Upgrade button from header
+- [x] Add share-to-tweet button after translation result appears
+- [x] Add more funny loading quotes for gym bro animation (25 to-LinkedIn, 20 from-LinkedIn)
