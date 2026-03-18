@@ -1,10 +1,33 @@
 import { z } from "zod";
+import Stripe from "stripe";
 import { COOKIE_NAME } from "@shared/const";
 import { getSessionCookieOptions } from "./_core/cookies";
 import { systemRouter } from "./_core/systemRouter";
-import { publicProcedure, router } from "./_core/trpc";
+import { publicProcedure, protectedProcedure, router } from "./_core/trpc";
 import { invokeLLM } from "./_core/llm";
+import {
+  GUEST_FREE_LIMIT,
+  USER_FREE_LIMIT,
+  PRO_MONTHLY_LIMIT,
+  PLANS,
+} from "./products";
+import {
+  getGuestUsageToday,
+  incrementGuestUsage,
+  getUserUsageThisMonth,
+  incrementUserUsage,
+  getUserById,
+  setStripeCustomer,
+  clearStripeSubscription,
+  getUserByStripeCustomerId,
+} from "./usageDb";
 
+// ── Stripe client ─────────────────────────────────────────────────────────────
+const stripe = new Stripe(process.env.STRIPE_SECRET_KEY ?? "", {
+  apiVersion: "2026-02-25.clover",
+});
+
+// ── LLM prompts ───────────────────────────────────────────────────────────────
 const TO_LINKEDIN_SYSTEM_PROMPT = `You are a LinkedIn-speak translator. Your job is to transform plain, honest, normal text into the quintessential LinkedIn post style.
 
 LinkedIn-speak characteristics to apply:
@@ -42,8 +65,23 @@ Replace with:
 
 Output only the plain English translation, nothing else.`;
 
+// ── Helper: get client IP ─────────────────────────────────────────────────────
+function getClientIp(req: { headers: Record<string, string | string[] | undefined>; socket?: { remoteAddress?: string } }): string {
+  const forwarded = req.headers["x-forwarded-for"];
+  if (typeof forwarded === "string") return forwarded.split(",")[0].trim();
+  if (Array.isArray(forwarded)) return forwarded[0].trim();
+  return req.socket?.remoteAddress ?? "unknown";
+}
+
+// ── Helper: check if user has active subscription ────────────────────────────
+function isSubscribed(user: { stripeSubscriptionId?: string | null }): boolean {
+  return !!user.stripeSubscriptionId;
+}
+
+// ── Router ────────────────────────────────────────────────────────────────────
 export const appRouter = router({
   system: systemRouter,
+
   auth: router({
     me: publicProcedure.query(opts => opts.ctx.user),
     logout: publicProcedure.mutation(({ ctx }) => {
@@ -53,10 +91,59 @@ export const appRouter = router({
     }),
   }),
 
+  // ── Usage status ────────────────────────────────────────────────────────────
+  usage: router({
+    status: publicProcedure.query(async ({ ctx }) => {
+      if (ctx.user) {
+        const user = await getUserById(ctx.user.id);
+        const subscribed = isSubscribed(user ?? {});
+        const used = await getUserUsageThisMonth(ctx.user.id);
+        const limit = subscribed ? PRO_MONTHLY_LIMIT : USER_FREE_LIMIT;
+        return {
+          type: subscribed ? ("subscribed" as const) : ("free_user" as const),
+          used,
+          limit,
+          remaining: Math.max(0, limit - used),
+          canTranslate: used < limit,
+        };
+      }
+      // Guest
+      const ip = getClientIp(ctx.req as Parameters<typeof getClientIp>[0]);
+      const used = await getGuestUsageToday(ip);
+      return {
+        type: "guest" as const,
+        used,
+        limit: GUEST_FREE_LIMIT,
+        remaining: Math.max(0, GUEST_FREE_LIMIT - used),
+        canTranslate: used < GUEST_FREE_LIMIT,
+      };
+    }),
+  }),
+
+  // ── Translation ─────────────────────────────────────────────────────────────
   translate: router({
     toLinkedIn: publicProcedure
       .input(z.object({ text: z.string().min(1).max(5000) }))
-      .mutation(async ({ input }) => {
+      .mutation(async ({ input, ctx }) => {
+        // Enforce limits
+        if (ctx.user) {
+          const user = await getUserById(ctx.user.id);
+          const subscribed = isSubscribed(user ?? {});
+          const used = await getUserUsageThisMonth(ctx.user.id);
+          const limit = subscribed ? PRO_MONTHLY_LIMIT : USER_FREE_LIMIT;
+          if (used >= limit) {
+            throw new Error(subscribed ? "MONTHLY_LIMIT_REACHED" : "FREE_LIMIT_REACHED");
+          }
+          await incrementUserUsage(ctx.user.id);
+        } else {
+          const ip = getClientIp(ctx.req as Parameters<typeof getClientIp>[0]);
+          const used = await getGuestUsageToday(ip);
+          if (used >= GUEST_FREE_LIMIT) {
+            throw new Error("GUEST_LIMIT_REACHED");
+          }
+          await incrementGuestUsage(ip);
+        }
+
         const response = await invokeLLM({
           messages: [
             { role: "system", content: TO_LINKEDIN_SYSTEM_PROMPT },
@@ -70,7 +157,26 @@ export const appRouter = router({
 
     fromLinkedIn: publicProcedure
       .input(z.object({ text: z.string().min(1).max(5000) }))
-      .mutation(async ({ input }) => {
+      .mutation(async ({ input, ctx }) => {
+        // Enforce limits
+        if (ctx.user) {
+          const user = await getUserById(ctx.user.id);
+          const subscribed = isSubscribed(user ?? {});
+          const used = await getUserUsageThisMonth(ctx.user.id);
+          const limit = subscribed ? PRO_MONTHLY_LIMIT : USER_FREE_LIMIT;
+          if (used >= limit) {
+            throw new Error(subscribed ? "MONTHLY_LIMIT_REACHED" : "FREE_LIMIT_REACHED");
+          }
+          await incrementUserUsage(ctx.user.id);
+        } else {
+          const ip = getClientIp(ctx.req as Parameters<typeof getClientIp>[0]);
+          const used = await getGuestUsageToday(ip);
+          if (used >= GUEST_FREE_LIMIT) {
+            throw new Error("GUEST_LIMIT_REACHED");
+          }
+          await incrementGuestUsage(ip);
+        }
+
         const response = await invokeLLM({
           messages: [
             { role: "system", content: FROM_LINKEDIN_SYSTEM_PROMPT },
@@ -81,6 +187,77 @@ export const appRouter = router({
         const content = typeof raw === "string" ? raw : "";
         return { result: content };
       }),
+  }),
+
+  // ── Stripe billing ──────────────────────────────────────────────────────────
+  billing: router({
+    createCheckout: protectedProcedure.mutation(async ({ ctx }) => {
+      const origin = (ctx.req.headers["origin"] as string) ?? "http://localhost:3000";
+      const user = await getUserById(ctx.user.id);
+
+      const session = await stripe.checkout.sessions.create({
+        mode: "subscription",
+        payment_method_types: ["card"],
+        allow_promotion_codes: true,
+        customer_email: user?.email ?? ctx.user.email ?? undefined,
+        line_items: [
+          {
+            price_data: {
+              currency: PLANS.pro.currency,
+              unit_amount: PLANS.pro.amount,
+              recurring: { interval: PLANS.pro.interval },
+              product_data: {
+                name: PLANS.pro.name,
+                description: PLANS.pro.description,
+              },
+            },
+            quantity: 1,
+          },
+        ],
+        client_reference_id: ctx.user.id.toString(),
+        metadata: {
+          user_id: ctx.user.id.toString(),
+          customer_email: user?.email ?? ctx.user.email ?? "",
+          customer_name: user?.name ?? ctx.user.name ?? "",
+        },
+        success_url: `${origin}/?subscription=success`,
+        cancel_url: `${origin}/?subscription=cancelled`,
+      });
+
+      return { url: session.url };
+    }),
+
+    createPortal: protectedProcedure.mutation(async ({ ctx }) => {
+      const origin = (ctx.req.headers["origin"] as string) ?? "http://localhost:3000";
+      const user = await getUserById(ctx.user.id);
+      if (!user?.stripeCustomerId) {
+        throw new Error("No billing account found.");
+      }
+      const session = await stripe.billingPortal.sessions.create({
+        customer: user.stripeCustomerId,
+        return_url: `${origin}/`,
+      });
+      return { url: session.url };
+    }),
+
+    subscriptionStatus: protectedProcedure.query(async ({ ctx }) => {
+      const user = await getUserById(ctx.user.id);
+      if (!user?.stripeSubscriptionId) {
+        return { active: false, subscriptionId: null };
+      }
+      try {
+        const sub = await stripe.subscriptions.retrieve(user.stripeSubscriptionId);
+        const active = sub.status === "active" || sub.status === "trialing";
+        if (!active) {
+          // Clean up stale subscription ID
+          await clearStripeSubscription(ctx.user.id);
+        }
+        return { active, subscriptionId: user.stripeSubscriptionId, status: sub.status };
+      } catch {
+        await clearStripeSubscription(ctx.user.id);
+        return { active: false, subscriptionId: null };
+      }
+    }),
   }),
 });
 

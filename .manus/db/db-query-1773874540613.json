@@ -1,0 +1,9 @@
+{
+  "query": "CREATE TABLE `ip_usage` (\n\t`id` int AUTO_INCREMENT NOT NULL,\n\t`ipHash` varchar(64) NOT NULL,\n\t`usageDate` varchar(10) NOT NULL,\n\t`translationCount` int NOT NULL DEFAULT 0,\n\t`updatedAt` timestamp NOT NULL DEFAULT (now()) ON UPDATE CURRENT_TIMESTAMP,\n\tCONSTRAINT `ip_usage_id` PRIMARY KEY(`id`)\n);\n\nCREATE TABLE `user_usage` (\n\t`id` int AUTO_INCREMENT NOT NULL,\n\t`userId` int NOT NULL,\n\t`billingMonth` varchar(7) NOT NULL,\n\t`translationCount` int NOT NULL DEFAULT 0,\n\t`updatedAt` timestamp NOT NULL DEFAULT (now()) ON UPDATE CURRENT_TIMESTAMP,\n\tCONSTRAINT `user_usage_id` PRIMARY KEY(`id`)\n);\n\nALTER TABLE `users` ADD `stripeCustomerId` varchar(64);\nALTER TABLE `users` ADD `stripeSubscriptionId` varchar(64);",
+  "command": "mysql --batch --raw --column-names --default-character-set=utf8mb4 --host gateway02.us-east-1.prod.aws.tidbcloud.com --port 4000 --user 3v3ytK32YpdVTQq.f927f578dd41 --database AfJ5htZ3FqVTPedGfcTxgt --execute CREATE TABLE `ip_usage` (\n\t`id` int AUTO_INCREMENT NOT NULL,\n\t`ipHash` varchar(64) NOT NULL,\n\t`usageDate` varchar(10) NOT NULL,\n\t`translationCount` int NOT NULL DEFAULT 0,\n\t`updatedAt` timestamp NOT NULL DEFAULT (now()) ON UPDATE CURRENT_TIMESTAMP,\n\tCONSTRAINT `ip_usage_id` PRIMARY KEY(`id`)\n);\n\nCREATE TABLE `user_usage` (\n\t`id` int AUTO_INCREMENT NOT NULL,\n\t`userId` int NOT NULL,\n\t`billingMonth` varchar(7) NOT NULL,\n\t`translationCount` int NOT NULL DEFAULT 0,\n\t`updatedAt` timestamp NOT NULL DEFAULT (now()) ON UPDATE CURRENT_TIMESTAMP,\n\tCONSTRAINT `user_usage_id` PRIMARY KEY(`id`)\n);\n\nALTER TABLE `users` ADD `stripeCustomerId` varchar(64);\nALTER TABLE `users` ADD `stripeSubscriptionId` varchar(64);",
+  "rows": [],
+  "messages": [],
+  "stdout": "",
+  "stderr": "",
+  "execution_time_ms": 705
+}

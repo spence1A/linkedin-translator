@@ -10,3 +10,22 @@
 - [x] Wire up LLM backend translation procedure (tRPC)
 - [x] Ensure responsive design (mobile + desktop)
 - [x] Write vitest tests for translation procedure
+
+## Monetization
+
+- [x] Add Stripe integration
+- [x] Add DB schema: ip_usage table (guest tracking), user_usage table, Stripe columns on users
+- [x] Server: enforce 5 free translations for guests (by IP, per day)
+- [x] Server: enforce 10 free translations for logged-in free users (lifetime)
+- [x] Server: enforce 499 translations/month for subscribers
+- [x] Server: Stripe checkout session creation procedure
+- [x] Server: Stripe webhook handler for subscription events (checkout.session.completed, subscription.deleted/updated, invoice.payment_failed)
+- [x] Server: subscription status check procedure
+- [x] Server: billing portal procedure (manage subscription)
+- [x] Frontend: usage counter / remaining translations indicator with progress bar
+- [x] Frontend: login wall modal after 5 guest uses
+- [x] Frontend: upgrade/paywall modal for logged-in users who hit their limit
+- [x] Frontend: pricing banner section for non-subscribers
+- [x] Frontend: header shows Upgrade button or Pro badge + manage billing
+- [x] Frontend: success/cancel URL handling after Stripe checkout
+- [x] Write tests for usage enforcement logic (13 tests passing)
