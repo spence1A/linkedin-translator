@@ -228,7 +228,8 @@ export const appRouter = router({
       const origin = (ctx.req.headers["origin"] as string) ?? "http://localhost:3000";
       const user = await getUserById(ctx.user.id);
 
-      const session = await stripe.checkout.sessions.create({
+      try {
+        const session = await stripe.checkout.sessions.create({
         mode: "subscription",
         payment_method_types: ["card"],
         allow_promotion_codes: true,
@@ -257,7 +258,15 @@ export const appRouter = router({
         cancel_url: `${origin}/?subscription=cancelled`,
       });
 
-      return { url: session.url };
+        return { url: session.url };
+      } catch (error) {
+        console.error("[Stripe] Checkout session creation failed:", error);
+        throw new TRPCError({
+          code: "INTERNAL_SERVER_ERROR",
+          message: "Failed to create checkout session. Please try again.",
+          cause: error,
+        });
+      }
     }),
 
     createPortal: protectedProcedure.mutation(async ({ ctx }) => {

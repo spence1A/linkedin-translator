@@ -477,7 +477,16 @@ export default function Home() {
                 LinkedIn<span className="text-primary">Translator</span>
               </span>
             </div>
-            <div className="flex items-center gap-3">
+            <div className="flex items-center gap-2">
+              {isAuthenticated && (
+                <Button
+                  size="sm"
+                  className="bg-primary hover:bg-primary/90 text-primary-foreground text-xs font-semibold"
+                  onClick={() => setShowLimitReached(true)}
+                >
+                  Subscribe
+                </Button>
+              )}
               {isAuthenticated ? (
                 <span className="text-xs text-muted-foreground hidden sm:block">
                   {user?.name ?? user?.email ?? "Signed in"}

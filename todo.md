@@ -73,3 +73,10 @@
 ## Debug: Stripe Integration
 
 - [x] Fix: Upgrade modal not appearing when free limit is reached (replaced plain Error with TRPCError)
+
+## Debug: Stripe Checkout Errors
+
+- [x] Add error handling and logging to Stripe checkout procedure
+- [x] Fix: FREE_LIMIT_REACHED error message leaking to user instead of showing modal (TRPCError now properly propagates)
+- [x] Add persistent "Subscribe" button in header that's always visible for logged-in users
+- [x] Subscribe button opens upgrade modal for free users
