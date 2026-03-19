@@ -295,13 +295,25 @@ export const appRouter = router({
         const sub = await stripe.subscriptions.retrieve(user.stripeSubscriptionId);
         const active = sub.status === "active" || sub.status === "trialing";
         if (!active) {
-          // Clean up stale subscription ID
-          await clearStripeSubscription(ctx.user.id);
+          // Only clear on definitively cancelled/expired statuses, not on API errors
+          const terminalStatuses = ["canceled", "unpaid", "incomplete_expired"];
+          if (terminalStatuses.includes(sub.status)) {
+            await clearStripeSubscription(ctx.user.id);
+          }
         }
         return { active, subscriptionId: user.stripeSubscriptionId, status: sub.status };
-      } catch {
-        await clearStripeSubscription(ctx.user.id);
-        return { active: false, subscriptionId: null };
+      } catch (err: any) {
+        // Don't clear the subscription on API errors (e.g. wrong key mode, network issues)
+        // Only clear if Stripe explicitly says the resource doesn't exist AND we're in live mode
+        const isResourceMissing = err?.code === "resource_missing";
+        const isLiveKey = (process.env.STRIPE_SECRET_KEY ?? "").startsWith("sk_live_");
+        if (isResourceMissing && isLiveKey) {
+          await clearStripeSubscription(ctx.user.id);
+          return { active: false, subscriptionId: null };
+        }
+        // For all other errors (wrong mode, network, etc.) — assume still active
+        console.warn("[Stripe] subscriptionStatus check failed, preserving subscription:", err?.message);
+        return { active: true, subscriptionId: user.stripeSubscriptionId, status: "unknown" };
       }
     }),
   }),

@@ -89,3 +89,13 @@
 - [x] Show remaining translations for the month for Pro users in dropdown
 - [x] Fix: Account dropdown shows "Manage Billing" for Pro users and "Upgrade to Pro" for free users
 - [x] Add Sign out option in account dropdown
+
+## Bug: Subscription Not Reflecting After Checkout
+
+- [x] Check DB: does the user row have stripeCustomerId / stripeSubscriptionId set?
+- [x] Check webhook logs for checkout.session.completed event
+- [x] Root cause: STRIPE_WEBHOOK_SECRET was set to test key, not live key → 400 signature errors
+- [x] Secondary bug: subscriptionStatus query was calling clearStripeSubscription() on any API error (including test/live key mismatch), wiping the subscription ID on every page load
+- [x] Fix: updated subscriptionStatus to only clear on confirmed terminal statuses or resource_missing with live key
+- [x] Fix: updated STRIPE_WEBHOOK_SECRET to live webhook signing secret via Payment settings
+- [x] Manually backfilled Spencer's subscription (cus_UArrVXJGbfopv4 / sub_1TCW7rReejR7ewkVdGAwjfFa)
