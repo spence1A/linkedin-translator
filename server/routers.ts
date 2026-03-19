@@ -30,7 +30,7 @@ const stripe = new Stripe(process.env.STRIPE_SECRET_KEY ?? "", {
 // ── LLM prompts ───────────────────────────────────────────────────────────────
 function getToLinkedInPrompt(size: "small" | "medium" | "large"): string {
   const sizeInstructions = {
-    small: `Keep the output SHORT — 3 to 5 sentences max, 1-2 emojis, 2-3 hashtags. A punchy micro-post.`,
+    small: `Keep the output VERY SHORT — 1 to 2 sentences ONLY. Maximum 1 emoji, 1-2 hashtags. A single punchy line that fits in a screenshot.`,
     medium: `Keep the output MEDIUM length — around 8-12 lines, a few dramatic paragraph breaks, 3-4 emojis, 4-5 hashtags. A typical LinkedIn post.`,
     large: `Make the output LONG and EPIC — 20+ lines, lots of dramatic single-sentence paragraphs, a numbered list, a big takeaway section, 6+ emojis, 6+ hashtags. Maximum LinkedIn energy.`,
   };

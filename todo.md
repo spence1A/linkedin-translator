@@ -52,3 +52,8 @@
 ## Round 4 Changes
 
 - [x] Add branded mobile divider showing LinkedInTranslator.com between the two translation panels
+
+## Round 5 Changes
+
+- [x] Compact mobile layout: minimal padding, auto-growing textareas, tighter divider
+- [x] Make Small output much shorter (1-2 sentences) so it fits in one screenshot

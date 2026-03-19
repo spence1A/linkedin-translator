@@ -352,6 +352,36 @@ function ExampleCard({ normal, linkedin }: { normal: string; linkedin: string })
   );
 }
 
+// ─── Auto-Growing Textarea ───────────────────────────────────────────────────
+function AutoGrowTextarea({
+  value,
+  onChange,
+  placeholder,
+}: {
+  value: string;
+  onChange: (v: string) => void;
+  placeholder?: string;
+}) {
+  return (
+    <div className="relative">
+      {/* Hidden mirror div to measure height */}
+      <div
+        aria-hidden
+        className="invisible whitespace-pre-wrap break-words text-sm leading-relaxed p-3 min-h-[100px] pointer-events-none"
+        style={{ wordBreak: "break-word" }}
+      >
+        {value + "\u200b"}
+      </div>
+      <textarea
+        value={value}
+        onChange={(e) => onChange(e.target.value)}
+        placeholder={placeholder}
+        className="absolute inset-0 w-full h-full resize-none border-0 bg-card text-sm leading-relaxed p-3 focus:outline-none focus:ring-0 text-foreground placeholder:text-muted-foreground"
+      />
+    </div>
+  );
+}
+
 // ─── Main Page ────────────────────────────────────────────────────────────────
 export default function Home() {
   const { user, isAuthenticated } = useAuth();
@@ -455,7 +485,7 @@ export default function Home() {
       </header>
 
       {/* ── Hero ── */}
-      <section className="bg-white border-b border-border py-12 md:py-16">
+      <section className="bg-white border-b border-border py-6 md:py-12">
         <div className="container text-center max-w-2xl mx-auto">
           <div className="inline-flex items-center gap-2 bg-accent text-accent-foreground text-xs font-semibold px-3 py-1.5 rounded-full mb-5">
             <Sparkles className="w-3.5 h-3.5" />
@@ -491,10 +521,10 @@ export default function Home() {
       </section>
 
       {/* ── Translator ── */}
-      <section className="py-10 md:py-14">
+      <section className="py-5 md:py-10">
         <div className="container max-w-5xl mx-auto">
           {/* Usage + Size controls */}
-          <div className="mb-5 flex flex-col sm:flex-row items-center justify-between gap-3 max-w-3xl mx-auto">
+          <div className="mb-3 flex flex-col sm:flex-row items-center justify-between gap-2 max-w-3xl mx-auto">
             {usageData && (
               <div className="w-full sm:max-w-xs">
                 <UsageBar used={usageData.used} limit={usageData.limit} type={usageData.type} />
@@ -514,85 +544,83 @@ export default function Home() {
             <SizeSelector value={size} onChange={setSize} />
           </div>
 
-          <div className="grid grid-cols-1 lg:grid-cols-2 gap-0 lg:gap-6">
+          <div className="grid grid-cols-1 lg:grid-cols-2 gap-0 lg:gap-6 max-w-5xl mx-auto">
             {/* Normal Text Panel */}
             <div className="bg-card border border-border rounded-t-xl lg:rounded-xl shadow-sm flex flex-col overflow-hidden">
-              <div className="flex items-center justify-between px-4 py-3 border-b border-border bg-secondary/40">
+              <div className="flex items-center justify-between px-3 py-2 border-b border-border bg-secondary/40">
                 <span className="font-semibold text-sm text-foreground">Normal Text</span>
-                <div className="flex items-center gap-3">
+                <div className="flex items-center gap-2">
                   <TweetButton text={normalText} mode="fromLinkedIn" />
                   <button
                     onClick={() => copyToClipboard(normalText, "normal")}
                     disabled={!normalText}
-                    className="flex items-center gap-1.5 text-xs text-muted-foreground hover:text-primary transition-colors disabled:opacity-40 disabled:cursor-not-allowed"
+                    className="flex items-center gap-1 text-xs text-muted-foreground hover:text-primary transition-colors disabled:opacity-40 disabled:cursor-not-allowed"
                   >
                     {copiedNormal ? <Check className="w-3.5 h-3.5 text-green-600" /> : <Copy className="w-3.5 h-3.5" />}
-                    {copiedNormal ? "Copied!" : "Copy"}
+                    <span className="hidden sm:inline">{copiedNormal ? "Copied!" : "Copy"}</span>
                   </button>
                 </div>
               </div>
-              <Textarea
+              <AutoGrowTextarea
                 value={normalText}
-                onChange={(e) => setNormalText(e.target.value)}
-                placeholder={"Type or paste your normal, honest text here…\n\ne.g. \"I got a new job.\""}
-                className="flex-1 min-h-[220px] resize-none border-0 rounded-none focus-visible:ring-0 focus-visible:ring-offset-0 text-sm leading-relaxed p-4 bg-card"
+                onChange={setNormalText}
+                placeholder={"Type your normal text here…\n\ne.g. \"I got a new job.\""}
               />
-              <div className="px-4 py-3 border-t border-border flex items-center justify-between">
+              <div className="px-3 py-2 border-t border-border flex items-center justify-between">
                 <span className="text-xs text-muted-foreground">{normalText.length} / 5000</span>
                 <Button
                   onClick={handleToLinkedIn}
                   disabled={toLinkedIn.isPending || !normalText.trim()}
                   size="sm"
-                  className="bg-primary hover:bg-primary/90 text-primary-foreground font-semibold gap-2"
+                  className="bg-primary hover:bg-primary/90 text-primary-foreground font-semibold gap-1.5 text-xs h-8 px-3"
                 >
-                  <ArrowLeftRight className="w-3.5 h-3.5" />
+                  <ArrowLeftRight className="w-3 h-3" />
                   Translate to LinkedIn
                 </Button>
               </div>
             </div>
 
             {/* Mobile-only branded divider */}
-            <div className="flex lg:hidden items-center justify-center gap-3 bg-primary py-2.5 border-x border-primary">
-              <LinkedInLogo className="w-4 h-4 text-white" />
-              <span className="text-white text-xs font-bold tracking-wide">LinkedInTranslator.com</span>
-              <LinkedInLogo className="w-4 h-4 text-white" />
+            <div className="flex lg:hidden items-center justify-center gap-2 bg-primary py-1.5 border-x border-primary">
+              <LinkedInLogo className="w-3.5 h-3.5 text-white" />
+              <span className="text-white text-[11px] font-bold tracking-wider uppercase">LinkedInTranslator.com</span>
+              <LinkedInLogo className="w-3.5 h-3.5 text-white" />
             </div>
 
             {/* LinkedIn Speak Panel */}
             <div className="bg-card border border-border rounded-b-xl lg:rounded-xl shadow-sm flex flex-col overflow-hidden">
-              <div className="flex items-center justify-between px-4 py-3 border-b border-border bg-accent/30">
-                <div className="flex items-center gap-2">
-                  <LinkedInLogo className="w-4 h-4 text-primary" />
+              <div className="flex items-center justify-between px-3 py-2 border-b border-border bg-accent/30">
+                <div className="flex items-center gap-1.5">
+                  <LinkedInLogo className="w-3.5 h-3.5 text-primary" />
                   <span className="font-semibold text-sm text-foreground">LinkedIn Speak</span>
                 </div>
-                <div className="flex items-center gap-3">
+                <div className="flex items-center gap-2">
                   <TweetButton text={linkedinText} mode="toLinkedIn" />
                   <button
                     onClick={() => copyToClipboard(linkedinText, "linkedin")}
                     disabled={!linkedinText}
-                    className="flex items-center gap-1.5 text-xs text-muted-foreground hover:text-primary transition-colors disabled:opacity-40 disabled:cursor-not-allowed"
+                    className="flex items-center gap-1 text-xs text-muted-foreground hover:text-primary transition-colors disabled:opacity-40 disabled:cursor-not-allowed"
                   >
                     {copiedLinkedIn ? <Check className="w-3.5 h-3.5 text-green-600" /> : <Copy className="w-3.5 h-3.5" />}
-                    {copiedLinkedIn ? "Copied!" : "Copy"}
+                    <span className="hidden sm:inline">{copiedLinkedIn ? "Copied!" : "Copy"}</span>
                   </button>
                 </div>
               </div>
-              <Textarea
+              <AutoGrowTextarea
                 value={linkedinText}
-                onChange={(e) => setLinkedinText(e.target.value)}
-                placeholder={"LinkedIn-speak will appear here after translation…\n\nOr paste a LinkedIn post here to decode it back to plain English."}
-                className="flex-1 min-h-[220px] resize-none border-0 rounded-none focus-visible:ring-0 focus-visible:ring-offset-0 text-sm leading-relaxed p-4 bg-card"
+                onChange={setLinkedinText}
+                placeholder={"LinkedIn-speak will appear here…\n\nOr paste a LinkedIn post to decode it."}
               />
-              <div className="px-4 py-3 border-t border-border flex items-center justify-between">
+              <div className="px-3 py-2 border-t border-border flex items-center justify-between">
                 <span className="text-xs text-muted-foreground">{linkedinText.length} / 5000</span>
                 <Button
                   onClick={handleFromLinkedIn}
                   disabled={fromLinkedIn.isPending || !linkedinText.trim()}
                   size="sm"
                   variant="outline"
-                  className="border-primary text-primary hover:bg-accent font-semibold gap-2"
+                  className="border-primary text-primary hover:bg-accent font-semibold gap-1.5 text-xs h-8 px-3"
                 >
-                  <ArrowLeftRight className="w-3.5 h-3.5" />
+                  <ArrowLeftRight className="w-3 h-3" />
                   Decode to Normal
                 </Button>
               </div>
