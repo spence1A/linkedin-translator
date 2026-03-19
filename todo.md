@@ -69,3 +69,7 @@
 - [x] Rename billing router to stripe for consistency
 - [ ] Test checkout flow with test card 4242 4242 4242 4242
 - [ ] Verify webhook receives events
+
+## Debug: Stripe Integration
+
+- [x] Fix: Upgrade modal not appearing when free limit is reached (replaced plain Error with TRPCError)

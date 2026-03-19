@@ -1,5 +1,6 @@
 import { z } from "zod";
 import Stripe from "stripe";
+import { TRPCError } from "@trpc/server";
 import { COOKIE_NAME } from "@shared/const";
 import { getSessionCookieOptions } from "./_core/cookies";
 import { systemRouter } from "./_core/systemRouter";
@@ -152,14 +153,20 @@ export const appRouter = router({
           const used = await getUserUsageThisMonth(ctx.user.id);
           const limit = subscribed ? PRO_MONTHLY_LIMIT : USER_FREE_LIMIT;
           if (used >= limit) {
-            throw new Error(subscribed ? "MONTHLY_LIMIT_REACHED" : "FREE_LIMIT_REACHED");
+            throw new TRPCError({
+              code: "FORBIDDEN",
+              message: subscribed ? "MONTHLY_LIMIT_REACHED" : "FREE_LIMIT_REACHED",
+            });
           }
           await incrementUserUsage(ctx.user.id);
         } else {
           const ip = getClientIp(ctx.req as Parameters<typeof getClientIp>[0]);
           const used = await getGuestUsageToday(ip);
           if (used >= GUEST_FREE_LIMIT) {
-            throw new Error("GUEST_LIMIT_REACHED");
+            throw new TRPCError({
+              code: "TOO_MANY_REQUESTS",
+              message: "GUEST_LIMIT_REACHED",
+            });
           }
           await incrementGuestUsage(ip);
         }
@@ -185,14 +192,20 @@ export const appRouter = router({
           const used = await getUserUsageThisMonth(ctx.user.id);
           const limit = subscribed ? PRO_MONTHLY_LIMIT : USER_FREE_LIMIT;
           if (used >= limit) {
-            throw new Error(subscribed ? "MONTHLY_LIMIT_REACHED" : "FREE_LIMIT_REACHED");
+            throw new TRPCError({
+              code: "FORBIDDEN",
+              message: subscribed ? "MONTHLY_LIMIT_REACHED" : "FREE_LIMIT_REACHED",
+            });
           }
           await incrementUserUsage(ctx.user.id);
         } else {
           const ip = getClientIp(ctx.req as Parameters<typeof getClientIp>[0]);
           const used = await getGuestUsageToday(ip);
           if (used >= GUEST_FREE_LIMIT) {
-            throw new Error("GUEST_LIMIT_REACHED");
+            throw new TRPCError({
+              code: "TOO_MANY_REQUESTS",
+              message: "GUEST_LIMIT_REACHED",
+            });
           }
           await incrementGuestUsage(ip);
         }

@@ -406,11 +406,15 @@ export default function Home() {
     refetchOnWindowFocus: true,
   });
 
-  const handleTranslationError = (err: { message?: string }) => {
+  const handleTranslationError = (err: any) => {
     const msg = err?.message ?? "";
-    if (msg.includes("GUEST_LIMIT_REACHED")) setShowLoginWall(true);
-    else if (msg.includes("FREE_LIMIT_REACHED") || msg.includes("MONTHLY_LIMIT_REACHED")) setShowLimitReached(true);
-    else toast.error("Translation failed. Please try again.");
+    if (msg.includes("GUEST_LIMIT_REACHED")) {
+      setShowLoginWall(true);
+    } else if (msg.includes("FREE_LIMIT_REACHED") || msg.includes("MONTHLY_LIMIT_REACHED")) {
+      setShowLimitReached(true);
+    } else {
+      toast.error("Translation failed. Please try again.");
+    }
     refetchUsage();
     setLoadingMode(null);
   };
