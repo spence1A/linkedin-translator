@@ -57,3 +57,7 @@
 
 - [x] Compact mobile layout: minimal padding, auto-growing textareas, tighter divider
 - [x] Make Small output much shorter (1-2 sentences) so it fits in one screenshot
+
+## Round 6 Changes
+
+- [x] Tighten all size outputs: Small ~120 chars, Medium ~450 chars, Large max 900 chars

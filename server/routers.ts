@@ -30,9 +30,9 @@ const stripe = new Stripe(process.env.STRIPE_SECRET_KEY ?? "", {
 // ── LLM prompts ───────────────────────────────────────────────────────────────
 function getToLinkedInPrompt(size: "small" | "medium" | "large"): string {
   const sizeInstructions = {
-    small: `Keep the output VERY SHORT — 1 to 2 sentences ONLY. Maximum 1 emoji, 1-2 hashtags. A single punchy line that fits in a screenshot.`,
-    medium: `Keep the output MEDIUM length — around 8-12 lines, a few dramatic paragraph breaks, 3-4 emojis, 4-5 hashtags. A typical LinkedIn post.`,
-    large: `Make the output LONG and EPIC — 20+ lines, lots of dramatic single-sentence paragraphs, a numbered list, a big takeaway section, 6+ emojis, 6+ hashtags. Maximum LinkedIn energy.`,
+    small: `VERY SHORT: 1 sentence only, max 120 characters total. One emoji max. No hashtags. Just a single punchy LinkedIn-ified line.`,
+    medium: `SHORT: 3-5 sentences, max 450 characters total. 2-3 short paragraph breaks, 2 emojis, 2-3 hashtags. A compact LinkedIn post.`,
+    large: `MEDIUM: max 900 characters total. A few dramatic single-line paragraphs, a short numbered list (3 items max), 3-4 emojis, 3-4 hashtags. Do NOT exceed 900 characters under any circumstances.`,
   };
   return `You are a LinkedIn-speak translator. Your job is to transform plain, honest, normal text into the quintessential LinkedIn post style.
 
@@ -56,9 +56,9 @@ Transform the input text into this style. Keep the core meaning but inflate it d
 
 function getFromLinkedInPrompt(size: "small" | "medium" | "large"): string {
   const sizeInstructions = {
-    small: `Output only 1-2 short, blunt sentences. Strip everything down to the bare minimum.`,
-    medium: `Output 2-4 plain sentences. Be direct and clear.`,
-    large: `Output a full plain-English paragraph or two if needed, capturing all the actual information buried in the LinkedIn post.`,
+    small: `1 sentence only, max 100 characters. Brutally short and direct.`,
+    medium: `2-3 plain sentences, max 300 characters. Direct and clear.`,
+    large: `3-5 sentences, max 600 characters. Capture all the real information but stay concise.`,
   };
   return `You are a LinkedIn-speak decoder. Your job is to strip away all the corporate fluff, buzzwords, and performative language from LinkedIn posts and translate them back into plain, honest, direct English.
 
