@@ -24,9 +24,7 @@ import {
 } from "./usageDb";
 
 // ── Stripe client ─────────────────────────────────────────────────────────────
-const stripe = new Stripe(process.env.STRIPE_SECRET_KEY ?? "", {
-  apiVersion: "2026-02-25.clover",
-});
+const stripe = new Stripe(process.env.STRIPE_SECRET_KEY ?? "");
 
 // ── LLM prompts ───────────────────────────────────────────────────────────────
 function getToLinkedInPrompt(size: "small" | "medium" | "large"): string {
@@ -259,11 +257,17 @@ export const appRouter = router({
       });
 
         return { url: session.url };
-      } catch (error) {
-        console.error("[Stripe] Checkout session creation failed:", error);
+      } catch (error: any) {
+        const errorMsg = error?.message || "Failed to create checkout session";
+        const errorType = error?.type || error?.code || "unknown";
+        console.error("[Stripe] Checkout session creation failed:", {
+          message: errorMsg,
+          type: errorType,
+          statusCode: error?.statusCode,
+        });
         throw new TRPCError({
           code: "INTERNAL_SERVER_ERROR",
-          message: "Failed to create checkout session. Please try again.",
+          message: `Stripe error (${errorType}): ${errorMsg}. Please verify your Stripe API keys are correct.`,
           cause: error,
         });
       }

@@ -80,3 +80,12 @@
 - [x] Fix: FREE_LIMIT_REACHED error message leaking to user instead of showing modal (TRPCError now properly propagates)
 - [x] Add persistent "Subscribe" button in header that's always visible for logged-in users
 - [x] Subscribe button opens upgrade modal for free users
+
+## Round 8: Account & Subscription Management
+
+- [x] Add account dropdown showing plan status, usage balance, and user info
+- [x] Add "Manage Billing / Cancel" button that opens Stripe billing portal
+- [x] Show crown icon in header button when user is subscribed (Pro badge)
+- [x] Show remaining translations for the month for Pro users in dropdown
+- [x] Fix: Account dropdown shows "Manage Billing" for Pro users and "Upgrade to Pro" for free users
+- [x] Add Sign out option in account dropdown

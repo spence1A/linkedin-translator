@@ -22,7 +22,20 @@ import {
   LogIn,
   BarChart2,
   Twitter,
+  User,
+  CreditCard,
+  LogOut,
+  Crown,
+  Zap,
 } from "lucide-react";
+import {
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuItem,
+  DropdownMenuLabel,
+  DropdownMenuSeparator,
+  DropdownMenuTrigger,
+} from "@/components/ui/dropdown-menu";
 
 // ─── CDN image URLs ───────────────────────────────────────────────────────────
 const GYM_BROS = [
@@ -440,6 +453,21 @@ export default function Home() {
   });
 
   const createCheckout = trpc.stripe.createCheckout.useMutation();
+  const createPortal = trpc.stripe.createPortal.useMutation();
+  const { data: subStatus } = trpc.stripe.subscriptionStatus.useQuery(undefined, {
+    enabled: isAuthenticated,
+    refetchOnWindowFocus: true,
+  });
+  const { logout } = useAuth();
+
+  const handleManageBilling = async () => {
+    try {
+      const result = await createPortal.mutateAsync();
+      if (result.url) window.open(result.url, "_blank");
+    } catch {
+      toast.error("Could not open billing portal. Please try again.");
+    }
+  };
 
   const handleToLinkedIn = () => {
     if (!normalText.trim()) { toast.error("Please enter some text to translate."); return; }
@@ -478,19 +506,99 @@ export default function Home() {
               </span>
             </div>
             <div className="flex items-center gap-2">
-              {isAuthenticated && (
-                <Button
-                  size="sm"
-                  className="bg-primary hover:bg-primary/90 text-primary-foreground text-xs font-semibold"
-                  onClick={() => setShowLimitReached(true)}
-                >
-                  Subscribe
-                </Button>
-              )}
               {isAuthenticated ? (
-                <span className="text-xs text-muted-foreground hidden sm:block">
-                  {user?.name ?? user?.email ?? "Signed in"}
-                </span>
+                <DropdownMenu>
+                  <DropdownMenuTrigger asChild>
+                    <Button
+                      size="sm"
+                      variant="outline"
+                      className="border-border text-foreground hover:bg-accent text-xs font-semibold gap-1.5 max-w-[160px]"
+                    >
+                      {subStatus?.active ? (
+                        <Crown className="w-3.5 h-3.5 text-amber-500 shrink-0" />
+                      ) : (
+                        <User className="w-3.5 h-3.5 shrink-0" />
+                      )}
+                      <span className="truncate hidden sm:block">{user?.name?.split(" ")[0] ?? "Account"}</span>
+                      <ChevronDown className="w-3 h-3 shrink-0" />
+                    </Button>
+                  </DropdownMenuTrigger>
+                  <DropdownMenuContent align="end" className="w-64">
+                    {/* User info */}
+                    <DropdownMenuLabel className="font-normal">
+                      <div className="flex flex-col gap-0.5">
+                        <span className="font-semibold text-sm text-foreground">{user?.name ?? "User"}</span>
+                        <span className="text-xs text-muted-foreground">{user?.email}</span>
+                      </div>
+                    </DropdownMenuLabel>
+                    <DropdownMenuSeparator />
+                    {/* Plan & usage */}
+                    <div className="px-2 py-2">
+                      <div className="bg-accent/50 rounded-lg p-3 space-y-2">
+                        <div className="flex items-center justify-between">
+                          <div className="flex items-center gap-1.5">
+                            {subStatus?.active ? (
+                              <><Crown className="w-3.5 h-3.5 text-amber-500" /><span className="text-xs font-semibold text-foreground">Pro Plan</span></>
+                            ) : (
+                              <><Zap className="w-3.5 h-3.5 text-muted-foreground" /><span className="text-xs font-semibold text-foreground">Free Plan</span></>
+                            )}
+                          </div>
+                          {subStatus?.active && (
+                            <span className="text-[10px] bg-amber-100 text-amber-700 px-1.5 py-0.5 rounded-full font-semibold">Active</span>
+                          )}
+                        </div>
+                        {usageData && (
+                          <div className="space-y-1">
+                            <div className="flex justify-between text-[11px] text-muted-foreground">
+                              <span>Translations used</span>
+                              <span className="font-medium text-foreground">{usageData.used} / {usageData.limit}</span>
+                            </div>
+                            <div className="h-1.5 rounded-full bg-border overflow-hidden">
+                              <div
+                                className={`h-full rounded-full transition-all ${
+                                  usageData.used >= usageData.limit ? "bg-destructive" :
+                                  usageData.used / usageData.limit > 0.8 ? "bg-amber-500" : "bg-primary"
+                                }`}
+                                style={{ width: `${Math.min(100, (usageData.used / usageData.limit) * 100)}%` }}
+                              />
+                            </div>
+                            <p className="text-[10px] text-muted-foreground">
+                              {usageData.remaining} remaining {usageData.type === "subscribed" ? "this month" : "on free plan"}
+                            </p>
+                          </div>
+                        )}
+                      </div>
+                    </div>
+                    <DropdownMenuSeparator />
+                    {/* Actions */}
+                    {subStatus?.active ? (
+                      <DropdownMenuItem
+                        className="gap-2 cursor-pointer"
+                        onClick={handleManageBilling}
+                        disabled={createPortal.isPending}
+                      >
+                        <CreditCard className="w-4 h-4" />
+                        {createPortal.isPending ? "Opening portal…" : "Manage Billing / Cancel"}
+                      </DropdownMenuItem>
+                    ) : (
+                      <DropdownMenuItem
+                        className="gap-2 cursor-pointer text-primary font-semibold"
+                        onClick={() => setShowLimitReached(true)}
+                      >
+                        <Crown className="w-4 h-4 text-amber-500" />
+                        Upgrade to Pro — $9/month
+                      </DropdownMenuItem>
+                    )}
+                    <DropdownMenuSeparator />
+                    <DropdownMenuItem
+                      className="gap-2 cursor-pointer text-muted-foreground"
+                      onClick={() => logout()}
+                    >
+                      <LogOut className="w-4 h-4" />
+                      Sign out
+                    </DropdownMenuItem>
+                  </DropdownMenuContent>
+                </DropdownMenu>
               ) : (
                 <Button
                   size="sm"
