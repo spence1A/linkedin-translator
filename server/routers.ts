@@ -209,8 +209,8 @@ export const appRouter = router({
       }),
   }),
 
-  // ── Stripe billing ──────────────────────────────────────────────────────────
-  billing: router({
+  // ── Stripe billing ──────────────────────────────────────────────────────
+  stripe: router({
     createCheckout: protectedProcedure.mutation(async ({ ctx }) => {
       const origin = (ctx.req.headers["origin"] as string) ?? "http://localhost:3000";
       const user = await getUserById(ctx.user.id);

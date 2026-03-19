@@ -61,3 +61,11 @@
 ## Round 6 Changes
 
 - [x] Tighten all size outputs: Small ~120 chars, Medium ~450 chars, Large max 900 chars
+
+## Round 7: Stripe Live Integration
+
+- [x] Add Stripe live keys via webdev_request_secrets (keys already configured)
+- [x] Re-enable upgrade modal in Home.tsx with Stripe checkout button
+- [x] Rename billing router to stripe for consistency
+- [ ] Test checkout flow with test card 4242 4242 4242 4242
+- [ ] Verify webhook receives events

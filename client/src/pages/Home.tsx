@@ -260,8 +260,9 @@ function LoginWallModal({ open, onClose }: { open: boolean; onClose: () => void 
   );
 }
 
-// ─── Limit Reached Modal ──────────────────────────────────────────────────────
+// ─── Limit Reached Modal ──────────────────────────────────────────────────────────
 function LimitReachedModal({ open, onClose }: { open: boolean; onClose: () => void }) {
+  const createCheckout = trpc.stripe.createCheckout.useMutation();
   return (
     <Dialog open={open} onOpenChange={onClose}>
       <DialogContent className="sm:max-w-md">
@@ -275,22 +276,28 @@ function LimitReachedModal({ open, onClose }: { open: boolean; onClose: () => vo
           </DialogDescription>
         </DialogHeader>
         <div className="bg-accent/40 rounded-xl p-4 my-2 text-center">
-          <p className="text-sm font-semibold text-foreground mb-1">Paid subscriptions coming soon 🚀</p>
+          <p className="text-sm font-semibold text-foreground mb-1">Unlock unlimited translations</p>
           <p className="text-xs text-muted-foreground">
-            We're working on a Pro plan. Check back soon for unlimited access.
+            Subscribe to LinkedInTranslator Pro for just $9/month and get 499 translations every month.
           </p>
         </div>
         <div className="flex flex-col gap-2">
           <Button
-            className="w-full bg-[#1DA1F2] hover:bg-[#1a8fd1] text-white font-semibold gap-2"
-            onClick={() => {
-              const tweet = `I just ran out of free translations on linkedintranslator.com and I need more immediately 😭\n\n@linkedintranslator hurry up with the paid plan`;
-              window.open(`https://twitter.com/intent/tweet?text=${encodeURIComponent(tweet)}`, "_blank", "noopener,noreferrer");
-              onClose();
+            className="w-full bg-primary hover:bg-primary/90 text-primary-foreground font-semibold gap-2"
+            onClick={async () => {
+              try {
+                const result = await createCheckout.mutateAsync();
+                if (result.url) {
+                  window.open(result.url, "_blank");
+                  onClose();
+                }
+              } catch (err) {
+                console.error("Checkout error:", err);
+                toast.error("Failed to start checkout. Please try again.");
+              }
             }}
           >
-            <Twitter className="w-4 h-4" />
-            Demand more translations on Twitter
+            🚀 Upgrade to Pro ($9/month)
           </Button>
           <button onClick={onClose} className="w-full text-sm text-muted-foreground hover:text-foreground transition-colors py-1">
             I'll wait patiently
@@ -427,6 +434,8 @@ export default function Home() {
     },
     onError: handleTranslationError,
   });
+
+  const createCheckout = trpc.stripe.createCheckout.useMutation();
 
   const handleToLinkedIn = () => {
     if (!normalText.trim()) { toast.error("Please enter some text to translate."); return; }
