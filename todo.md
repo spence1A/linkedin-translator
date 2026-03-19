@@ -48,3 +48,7 @@
 - [x] Remove Upgrade button from header
 - [x] Add share-to-tweet button after translation result appears
 - [x] Add more funny loading quotes for gym bro animation (25 to-LinkedIn, 20 from-LinkedIn)
+
+## Round 4 Changes
+
+- [x] Add branded mobile divider showing LinkedInTranslator.com between the two translation panels

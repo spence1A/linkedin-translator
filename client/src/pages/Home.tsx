@@ -514,9 +514,9 @@ export default function Home() {
             <SizeSelector value={size} onChange={setSize} />
           </div>
 
-          <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
+          <div className="grid grid-cols-1 lg:grid-cols-2 gap-0 lg:gap-6">
             {/* Normal Text Panel */}
-            <div className="bg-card border border-border rounded-xl shadow-sm flex flex-col overflow-hidden">
+            <div className="bg-card border border-border rounded-t-xl lg:rounded-xl shadow-sm flex flex-col overflow-hidden">
               <div className="flex items-center justify-between px-4 py-3 border-b border-border bg-secondary/40">
                 <span className="font-semibold text-sm text-foreground">Normal Text</span>
                 <div className="flex items-center gap-3">
@@ -551,8 +551,15 @@ export default function Home() {
               </div>
             </div>
 
+            {/* Mobile-only branded divider */}
+            <div className="flex lg:hidden items-center justify-center gap-3 bg-primary py-2.5 border-x border-primary">
+              <LinkedInLogo className="w-4 h-4 text-white" />
+              <span className="text-white text-xs font-bold tracking-wide">LinkedInTranslator.com</span>
+              <LinkedInLogo className="w-4 h-4 text-white" />
+            </div>
+
             {/* LinkedIn Speak Panel */}
-            <div className="bg-card border border-border rounded-xl shadow-sm flex flex-col overflow-hidden">
+            <div className="bg-card border border-border rounded-b-xl lg:rounded-xl shadow-sm flex flex-col overflow-hidden">
               <div className="flex items-center justify-between px-4 py-3 border-b border-border bg-accent/30">
                 <div className="flex items-center gap-2">
                   <LinkedInLogo className="w-4 h-4 text-primary" />
