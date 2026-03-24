@@ -99,3 +99,23 @@
 - [x] Fix: updated subscriptionStatus to only clear on confirmed terminal statuses or resource_missing with live key
 - [x] Fix: updated STRIPE_WEBHOOK_SECRET to live webhook signing secret via Payment settings
 - [x] Manually backfilled Spencer's subscription (cus_UArrVXJGbfopv4 / sub_1TCW7rReejR7ewkVdGAwjfFa)
+
+## Round 9: Free Tier & Welcome Email
+
+- [ ] Change free tier from 10/month (with reset) to 5 lifetime translations (no reset)
+- [ ] Update usage.status procedure to reflect new lifetime limit logic
+- [ ] Remove monthly reset logic from usage tracking
+- [ ] Update UI copy: "5 free translations" instead of monthly language
+- [ ] Send welcome email when checkout.session.completed webhook fires
+- [ ] Design welcome email with plan details and translation count
+
+## Round 9b: SEO Improvements
+
+- [ ] Add full meta tags: title, description, keywords, canonical URL
+- [ ] Add Open Graph tags (og:title, og:description, og:image, og:url)
+- [ ] Add Twitter Card meta tags
+- [ ] Add JSON-LD structured data (WebApplication schema)
+- [ ] Add sitemap.xml
+- [ ] Add robots.txt
+- [ ] Update page title to be descriptive and keyword-rich
+- [ ] Add meta viewport and charset if missing

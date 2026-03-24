@@ -16,6 +16,7 @@ import {
   getGuestUsageToday,
   incrementGuestUsage,
   getUserUsageThisMonth,
+  getUserUsageLifetime,
   incrementUserUsage,
   getUserById,
   setStripeCustomer,
@@ -116,7 +117,10 @@ export const appRouter = router({
       if (ctx.user) {
         const user = await getUserById(ctx.user.id);
         const subscribed = isSubscribed(user ?? {});
-        const used = await getUserUsageThisMonth(ctx.user.id);
+        // Pro users: monthly limit. Free users: lifetime limit (no reset)
+        const used = subscribed
+          ? await getUserUsageThisMonth(ctx.user.id)
+          : await getUserUsageLifetime(ctx.user.id);
         const limit = subscribed ? PRO_MONTHLY_LIMIT : USER_FREE_LIMIT;
         return {
           type: subscribed ? ("subscribed" as const) : ("free_user" as const),
@@ -148,7 +152,10 @@ export const appRouter = router({
         if (ctx.user) {
           const user = await getUserById(ctx.user.id);
           const subscribed = isSubscribed(user ?? {});
-          const used = await getUserUsageThisMonth(ctx.user.id);
+          // Pro: monthly limit. Free: lifetime limit (no reset)
+          const used = subscribed
+            ? await getUserUsageThisMonth(ctx.user.id)
+            : await getUserUsageLifetime(ctx.user.id);
           const limit = subscribed ? PRO_MONTHLY_LIMIT : USER_FREE_LIMIT;
           if (used >= limit) {
             throw new TRPCError({
@@ -187,7 +194,10 @@ export const appRouter = router({
         if (ctx.user) {
           const user = await getUserById(ctx.user.id);
           const subscribed = isSubscribed(user ?? {});
-          const used = await getUserUsageThisMonth(ctx.user.id);
+          // Pro: monthly limit. Free: lifetime limit (no reset)
+          const used = subscribed
+            ? await getUserUsageThisMonth(ctx.user.id)
+            : await getUserUsageLifetime(ctx.user.id);
           const limit = subscribed ? PRO_MONTHLY_LIMIT : USER_FREE_LIMIT;
           if (used >= limit) {
             throw new TRPCError({

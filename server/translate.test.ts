@@ -14,6 +14,7 @@ vi.mock("./usageDb", () => ({
   getGuestUsageToday: vi.fn().mockResolvedValue(0),
   incrementGuestUsage: vi.fn().mockResolvedValue(undefined),
   getUserUsageThisMonth: vi.fn().mockResolvedValue(0),
+  getUserUsageLifetime: vi.fn().mockResolvedValue(0),
   incrementUserUsage: vi.fn().mockResolvedValue(undefined),
   getUserById: vi.fn().mockResolvedValue({ id: 1, stripeSubscriptionId: null }),
   setStripeCustomer: vi.fn().mockResolvedValue(undefined),
@@ -129,8 +130,8 @@ describe("translate - guest limit enforcement", () => {
   });
 
   it("blocks free user when free limit is reached", async () => {
-    const { getUserUsageThisMonth } = await import("./usageDb");
-    vi.mocked(getUserUsageThisMonth).mockResolvedValueOnce(10);
+    const { getUserUsageLifetime } = await import("./usageDb");
+    vi.mocked(getUserUsageLifetime).mockResolvedValueOnce(5);
 
     const caller = appRouter.createCaller(makeUserCtx());
     await expect(caller.translate.toLinkedIn({ text: "Hello" })).rejects.toThrow("FREE_LIMIT_REACHED");
@@ -164,8 +165,8 @@ describe("usage.status", () => {
   });
 
   it("returns free_user status for logged-in non-subscriber", async () => {
-    const { getUserUsageThisMonth } = await import("./usageDb");
-    vi.mocked(getUserUsageThisMonth).mockResolvedValueOnce(4);
+    const { getUserUsageLifetime } = await import("./usageDb");
+    vi.mocked(getUserUsageLifetime).mockResolvedValueOnce(4);
 
     const caller = appRouter.createCaller(makeUserCtx());
     const status = await caller.usage.status();

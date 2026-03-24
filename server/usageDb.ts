@@ -61,6 +61,17 @@ export async function getUserUsageThisMonth(userId: number): Promise<number> {
   return rows[0]?.translationCount ?? 0;
 }
 
+/** Total translations ever used by a user across all months (for lifetime free limit) */
+export async function getUserUsageLifetime(userId: number): Promise<number> {
+  const db = await getDb();
+  if (!db) return 0;
+  const rows = await db
+    .select({ count: sql<number>`SUM(${userUsage.translationCount})` })
+    .from(userUsage)
+    .where(eq(userUsage.userId, userId));
+  return Number(rows[0]?.count ?? 0);
+}
+
 export async function incrementUserUsage(userId: number): Promise<void> {
   const db = await getDb();
   if (!db) return;
