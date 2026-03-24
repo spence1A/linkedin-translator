@@ -134,3 +134,7 @@
 - [x] Switch to gemini-1.5-flash-8b with max_tokens=800 (est. $0.001-0.005 per 100 translations)
 - [x] Add 3000-character hard cap on translated output (server-side .slice(0,3000) + prompt instruction)
 - [x] Add frontend warning when output approaches/exceeds 3000 chars (amber at 2500, red at 3000)
+
+## Bug: toLinkedIn prompt loses the core fact
+
+- [x] Fix: rewrote toLinkedIn prompt with explicit RULE #1, bad/good examples, and instruction to name the actual event in the opening hook

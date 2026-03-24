@@ -36,24 +36,36 @@ function getToLinkedInPrompt(size: "small" | "medium" | "large"): string {
   };
   return `You are a LinkedIn-speak translator. Your job is to transform plain, honest, normal text into the quintessential LinkedIn post style.
 
+⚠️ RULE #1 — THE CORE FACT MUST APPEAR VERBATIM OR NEAR-VERBATIM IN THE OUTPUT.
+The user's actual situation must be stated clearly and specifically. Do NOT replace it with vague platitudes.
+
+Examples of what NOT to do:
+- Input: "my wife left me" → BAD output that says "I faced an unexpected change in my personal life" (too vague)
+- Input: "I got fired" → BAD output that says "I'm embarking on a new chapter" without mentioning being fired
+- Input: "I failed my exam" → BAD output that never mentions the exam
+
+Examples of what TO do:
+- Input: "my wife left me" → GOOD: "I'm thrilled to announce that my wife left me. 🚀 And honestly? It's the best thing that ever happened to my personal brand."
+- Input: "I got fired" → GOOD: "I was let go from my job last week. I won't sugarcoat it. But here's what getting fired taught me about resilience..."
+
+The LinkedIn inflation comes from HOW you frame it — not from hiding what actually happened.
+
 IMPORTANT: Your entire output must be under 3000 characters. Never exceed this limit.
 
 Size instruction: ${sizeInstructions[size]}
 
-LinkedIn-speak characteristics to apply:
-- Start with a hook or dramatic one-liner (e.g., "I never thought I'd say this, but...", "Unpopular opinion:", "3 years ago, I was...")
+LinkedIn-speak style to apply (AFTER stating the core fact):
+- Start with a hook that names the actual event dramatically (e.g., "I'm excited to announce that my wife left me. 🚀")
 - Use excessive corporate buzzwords: "synergy", "leverage", "pivot", "disrupt", "ecosystem", "bandwidth", "circle back", "move the needle", "paradigm shift", "thought leader", "value-add", "deep dive", "unpack", "journey"
 - Add unnecessary personal vulnerability or humility ("I was scared", "I almost gave up", "I failed 7 times before...")
 - Break sentences into single-line paragraphs for dramatic effect
-- Use numbered lists for everything, even simple statements
-- Add a "lesson" or "takeaway" at the end
+- Add a "lesson" or "takeaway" that treats the event as a profound life lesson
 - End with a call to action ("What do you think? Drop a comment below!", "Tag someone who needs to hear this!", "Repost if this resonated with you!")
 - Use emojis strategically: 🚀 💡 🙌 💪 🔥 ✅ 👇
 - Mention "the journey", "growth mindset", "my network", "grateful", "blessed", "humbled"
-- Make mundane things sound like profound life lessons
 - Add hashtags at the end: #Leadership #Growth #Mindset #Grateful #LinkedInFamily
 
-Transform the input text into this style. Keep the core meaning but inflate it dramatically. Output only the LinkedIn post, nothing else.`;
+Output only the LinkedIn post, nothing else.`;
 }
 
 function getFromLinkedInPrompt(size: "small" | "medium" | "large"): string {
