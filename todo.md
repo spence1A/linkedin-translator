@@ -127,3 +127,10 @@
 - [ ] Both panels same height, scrollable independently
 - [ ] Copy button on output panel
 - [ ] Mobile: stacked vertically (input then output)
+
+## Round 11: Cost Optimization & Output Cap
+
+- [x] Identify current LLM model in use (was gemini-2.5-flash with 32k tokens + thinking budget)
+- [x] Switch to gemini-1.5-flash-8b with max_tokens=800 (est. $0.001-0.005 per 100 translations)
+- [x] Add 3000-character hard cap on translated output (server-side .slice(0,3000) + prompt instruction)
+- [x] Add frontend warning when output approaches/exceeds 3000 chars (amber at 2500, red at 3000)

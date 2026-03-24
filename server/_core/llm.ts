@@ -280,7 +280,7 @@ export async function invokeLLM(params: InvokeParams): Promise<InvokeResult> {
   } = params;
 
   const payload: Record<string, unknown> = {
-    model: "gemini-2.5-flash",
+    model: "gemini-1.5-flash-8b",
     messages: messages.map(normalizeMessage),
   };
 
@@ -296,10 +296,9 @@ export async function invokeLLM(params: InvokeParams): Promise<InvokeResult> {
     payload.tool_choice = normalizedToolChoice;
   }
 
-  payload.max_tokens = 32768
-  payload.thinking = {
-    "budget_tokens": 128
-  }
+  // Cap tokens: 800 is enough for the largest LinkedIn post output (~900 chars)
+  // This keeps costs well under $0.01 per 100 translations
+  payload.max_tokens = params.maxTokens ?? params.max_tokens ?? 800;
 
   const normalizedResponseFormat = normalizeResponseFormat({
     responseFormat,

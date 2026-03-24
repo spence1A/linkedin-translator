@@ -36,6 +36,8 @@ function getToLinkedInPrompt(size: "small" | "medium" | "large"): string {
   };
   return `You are a LinkedIn-speak translator. Your job is to transform plain, honest, normal text into the quintessential LinkedIn post style.
 
+IMPORTANT: Your entire output must be under 3000 characters. Never exceed this limit.
+
 Size instruction: ${sizeInstructions[size]}
 
 LinkedIn-speak characteristics to apply:
@@ -183,7 +185,7 @@ export const appRouter = router({
           ],
         });
         const raw = response.choices?.[0]?.message?.content;
-        const content = typeof raw === "string" ? raw : "";
+        const content = typeof raw === "string" ? raw.slice(0, 3000) : "";
         return { result: content };
       }),
 
@@ -225,7 +227,7 @@ export const appRouter = router({
           ],
         });
         const raw = response.choices?.[0]?.message?.content;
-        const content = typeof raw === "string" ? raw : "";
+        const content = typeof raw === "string" ? raw.slice(0, 3000) : "";
         return { result: content };
       }),
   }),

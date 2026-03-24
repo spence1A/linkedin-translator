@@ -773,7 +773,15 @@ export default function Home() {
                 placeholder={"LinkedIn-speak will appear here…\n\nOr paste a LinkedIn post to decode it."}
               />
               <div className="px-3 py-2 border-t border-border flex items-center justify-between">
-                <span className="text-xs text-muted-foreground">{linkedinText.length} / 5000</span>
+                <span className={`text-xs font-medium ${
+                  linkedinText.length >= 3000 ? "text-destructive" :
+                  linkedinText.length >= 2500 ? "text-amber-500" :
+                  "text-muted-foreground"
+                }`}>
+                  {linkedinText.length} / 3000
+                  {linkedinText.length >= 3000 && " — at LinkedIn limit"}
+                  {linkedinText.length >= 2500 && linkedinText.length < 3000 && " — near limit"}
+                </span>
                 {/* Decode button: visible on mobile only (desktop uses center divider) */}
                 <Button
                   onClick={handleFromLinkedIn}
