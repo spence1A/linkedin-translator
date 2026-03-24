@@ -119,3 +119,11 @@
 - [ ] Add robots.txt
 - [ ] Update page title to be descriptive and keyword-rich
 - [ ] Add meta viewport and charset if missing
+
+## Round 10: Split-Pane Translator Layout
+
+- [ ] Redesign translator section: input left, output right on desktop (lg:grid-cols-2)
+- [ ] Output panel shows translated text inline as soon as translation completes
+- [ ] Both panels same height, scrollable independently
+- [ ] Copy button on output panel
+- [ ] Mobile: stacked vertically (input then output)

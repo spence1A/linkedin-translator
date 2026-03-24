@@ -377,26 +377,31 @@ function AutoGrowTextarea({
   value,
   onChange,
   placeholder,
+  readOnly,
 }: {
   value: string;
   onChange: (v: string) => void;
   placeholder?: string;
+  readOnly?: boolean;
 }) {
   return (
-    <div className="relative">
+    <div className="relative flex-1" style={{ minHeight: "220px" }}>
       {/* Hidden mirror div to measure height */}
       <div
         aria-hidden
-        className="invisible whitespace-pre-wrap break-words text-sm leading-relaxed p-3 min-h-[100px] pointer-events-none"
+        className="invisible whitespace-pre-wrap break-words text-sm leading-relaxed p-3 min-h-[220px] pointer-events-none"
         style={{ wordBreak: "break-word" }}
       >
         {value + "\u200b"}
       </div>
       <textarea
         value={value}
-        onChange={(e) => onChange(e.target.value)}
+        onChange={(e) => !readOnly && onChange(e.target.value)}
         placeholder={placeholder}
-        className="absolute inset-0 w-full h-full resize-none border-0 bg-card text-sm leading-relaxed p-3 focus:outline-none focus:ring-0 text-foreground placeholder:text-muted-foreground"
+        readOnly={readOnly}
+        className={`absolute inset-0 w-full h-full resize-none border-0 bg-card text-sm leading-relaxed p-3 focus:outline-none focus:ring-0 text-foreground placeholder:text-muted-foreground ${
+          readOnly ? "cursor-default select-text" : ""
+        }`}
       />
     </div>
   );
@@ -674,9 +679,10 @@ export default function Home() {
             <SizeSelector value={size} onChange={setSize} />
           </div>
 
-          <div className="grid grid-cols-1 lg:grid-cols-2 gap-0 lg:gap-6 max-w-5xl mx-auto">
+          {/* Desktop layout: two panels side by side with a center arrow divider */}
+          <div className="relative grid grid-cols-1 lg:grid-cols-[1fr_auto_1fr] gap-0 max-w-5xl mx-auto items-stretch">
             {/* Normal Text Panel */}
-            <div className="bg-card border border-border rounded-t-xl lg:rounded-xl shadow-sm flex flex-col overflow-hidden">
+            <div className="bg-card border border-border rounded-t-xl lg:rounded-l-xl lg:rounded-tr-none shadow-sm flex flex-col overflow-hidden">
               <div className="flex items-center justify-between px-3 py-2 border-b border-border bg-secondary/40">
                 <span className="font-semibold text-sm text-foreground">Normal Text</span>
                 <div className="flex items-center gap-2">
@@ -710,15 +716,40 @@ export default function Home() {
               </div>
             </div>
 
-            {/* Mobile-only branded divider */}
+            {/* Center divider — mobile: branded bar, desktop: arrow column */}
             <div className="flex lg:hidden items-center justify-center gap-2 bg-primary py-1.5 border-x border-primary">
               <LinkedInLogo className="w-3.5 h-3.5 text-white" />
               <span className="text-white text-[11px] font-bold tracking-wider uppercase">LinkedInTranslator.com</span>
               <LinkedInLogo className="w-3.5 h-3.5 text-white" />
             </div>
+            <div className="hidden lg:flex flex-col items-center justify-center w-14 gap-3 bg-background border-y border-border">
+              <div className="flex flex-col items-center gap-1">
+                <button
+                  onClick={handleToLinkedIn}
+                  disabled={toLinkedIn.isPending || !normalText.trim()}
+                  title="Translate to LinkedIn"
+                  className="w-9 h-9 rounded-full bg-primary text-primary-foreground flex items-center justify-center shadow-md hover:bg-primary/90 transition-all disabled:opacity-40 disabled:cursor-not-allowed hover:scale-110 active:scale-95"
+                >
+                  <ArrowLeftRight className="w-4 h-4" />
+                </button>
+                <span className="text-[9px] text-muted-foreground font-medium text-center leading-tight">Translate</span>
+              </div>
+              <div className="w-px h-6 bg-border" />
+              <div className="flex flex-col items-center gap-1">
+                <button
+                  onClick={handleFromLinkedIn}
+                  disabled={fromLinkedIn.isPending || !linkedinText.trim()}
+                  title="Decode to Normal"
+                  className="w-9 h-9 rounded-full bg-background border-2 border-primary text-primary flex items-center justify-center shadow-sm hover:bg-accent transition-all disabled:opacity-40 disabled:cursor-not-allowed hover:scale-110 active:scale-95"
+                >
+                  <ArrowLeftRight className="w-4 h-4 rotate-180" />
+                </button>
+                <span className="text-[9px] text-muted-foreground font-medium text-center leading-tight">Decode</span>
+              </div>
+            </div>
 
             {/* LinkedIn Speak Panel */}
-            <div className="bg-card border border-border rounded-b-xl lg:rounded-xl shadow-sm flex flex-col overflow-hidden">
+            <div className="bg-card border border-border rounded-b-xl lg:rounded-r-xl lg:rounded-bl-none shadow-sm flex flex-col overflow-hidden">
               <div className="flex items-center justify-between px-3 py-2 border-b border-border bg-accent/30">
                 <div className="flex items-center gap-1.5">
                   <LinkedInLogo className="w-3.5 h-3.5 text-primary" />
@@ -743,12 +774,13 @@ export default function Home() {
               />
               <div className="px-3 py-2 border-t border-border flex items-center justify-between">
                 <span className="text-xs text-muted-foreground">{linkedinText.length} / 5000</span>
+                {/* Decode button: visible on mobile only (desktop uses center divider) */}
                 <Button
                   onClick={handleFromLinkedIn}
                   disabled={fromLinkedIn.isPending || !linkedinText.trim()}
                   size="sm"
                   variant="outline"
-                  className="border-primary text-primary hover:bg-accent font-semibold gap-1.5 text-xs h-8 px-3"
+                  className="lg:hidden border-primary text-primary hover:bg-accent font-semibold gap-1.5 text-xs h-8 px-3"
                 >
                   <ArrowLeftRight className="w-3 h-3" />
                   Decode to Normal
