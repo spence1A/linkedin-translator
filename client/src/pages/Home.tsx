@@ -27,6 +27,7 @@ import {
   LogOut,
   Crown,
   Zap,
+  ExternalLink,
 } from "lucide-react";
 import {
   DropdownMenu,
@@ -36,6 +37,16 @@ import {
   DropdownMenuSeparator,
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
+
+// ─── Example prompt chips ────────────────────────────────────────────────────
+const EXAMPLE_PROMPTS = [
+  "I got fired today",
+  "My wife left me",
+  "I ate a sandwich for lunch",
+  "I failed my exam",
+  "I got a promotion",
+  "I took a nap",
+];
 
 // ─── CDN image URLs ───────────────────────────────────────────────────────────
 const GYM_BROS = [
@@ -702,6 +713,20 @@ export default function Home() {
                 onChange={setNormalText}
                 placeholder={"Type your normal text here…\n\ne.g. \"I got a new job.\""}
               />
+              {/* Example prompt chips */}
+              {!normalText && (
+                <div className="px-3 pb-2 pt-1 flex flex-wrap gap-1.5">
+                  {EXAMPLE_PROMPTS.map((prompt) => (
+                    <button
+                      key={prompt}
+                      onClick={() => setNormalText(prompt)}
+                      className="text-xs px-2.5 py-1 rounded-full bg-accent hover:bg-accent/80 text-accent-foreground border border-border transition-colors"
+                    >
+                      {prompt}
+                    </button>
+                  ))}
+                </div>
+              )}
               <div className="px-3 py-2 border-t border-border flex items-center justify-between">
                 <span className="text-xs text-muted-foreground">{normalText.length} / 5000</span>
                 <Button
@@ -756,6 +781,21 @@ export default function Home() {
                   <span className="font-semibold text-sm text-foreground">LinkedIn Speak</span>
                 </div>
                 <div className="flex items-center gap-2">
+                  {linkedinText && (
+                    <button
+                      onClick={() => {
+                        const url = `https://www.linkedin.com/shareArticle?mini=true&summary=${encodeURIComponent(linkedinText)}&source=LinkedInTranslator`;
+                        window.open(url, "_blank", "noopener,noreferrer");
+                        toast.success("Opening LinkedIn share…");
+                      }}
+                      className="flex items-center gap-1 text-xs text-[#0077b5] hover:text-[#005885] transition-colors font-medium"
+                      title="Post to LinkedIn"
+                    >
+                      <LinkedInLogo className="w-3.5 h-3.5" />
+                      <span className="hidden sm:inline">Post</span>
+                      <ExternalLink className="w-3 h-3 opacity-60" />
+                    </button>
+                  )}
                   <TweetButton text={linkedinText} mode="toLinkedIn" />
                   <button
                     onClick={() => copyToClipboard(linkedinText, "linkedin")}

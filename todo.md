@@ -138,3 +138,9 @@
 ## Bug: toLinkedIn prompt loses the core fact
 
 - [x] Fix: rewrote toLinkedIn prompt with explicit RULE #1, bad/good examples, and instruction to name the actual event in the opening hook
+
+## Round 12: LinkedIn Button, Example Prompts & UTM Tracking
+
+- [x] Add "Post to LinkedIn" button on output panel (opens shareArticle URL in new tab)
+- [x] Add example prompt chips on input panel (clickable, pre-fills the input)
+- [x] UTM tracking link generated for X sharing
