@@ -253,7 +253,7 @@ function TweetButton({ text, mode }: { text: string; mode: "toLinkedIn" | "fromL
   );
 }
 
-// ─── Login Wall Modal ─────────────────────────────────────────────────────────
+// ─── Login Wall Modal (hit the 1-translation wall) ────────────────────────────
 function LoginWallModal({ open, onClose }: { open: boolean; onClose: () => void }) {
   return (
     <Dialog open={open} onOpenChange={onClose}>
@@ -262,9 +262,9 @@ function LoginWallModal({ open, onClose }: { open: boolean; onClose: () => void 
           <div className="flex items-center justify-center w-12 h-12 rounded-full bg-accent mx-auto mb-3">
             <LinkedInLogo className="w-6 h-6 text-primary" />
           </div>
-          <DialogTitle className="text-center text-xl">You've used your 5 free translations</DialogTitle>
+          <DialogTitle className="text-center text-xl">That's your 1 free translation</DialogTitle>
           <DialogDescription className="text-center">
-            Sign in to get <strong>10 more free translations</strong> — no credit card required.
+            Sign in with Google to unlock <strong>4 more free translations</strong> — no credit card required.
           </DialogDescription>
         </DialogHeader>
         <div className="space-y-3 mt-2">
@@ -273,10 +273,48 @@ function LoginWallModal({ open, onClose }: { open: boolean; onClose: () => void 
             onClick={() => { window.location.href = getLoginUrl(); }}
           >
             <LogIn className="w-4 h-4" />
-            Sign in to continue — it's free
+            Sign in with Google — it's free
           </Button>
           <button onClick={onClose} className="w-full text-sm text-muted-foreground hover:text-foreground transition-colors py-1">
             Maybe later
+          </button>
+        </div>
+      </DialogContent>
+    </Dialog>
+  );
+}
+
+// ─── Sign-in Nudge Modal (shown after 1st successful translation) ──────────────
+function SignInNudgeModal({ open, onClose }: { open: boolean; onClose: () => void }) {
+  return (
+    <Dialog open={open} onOpenChange={onClose}>
+      <DialogContent className="sm:max-w-md">
+        <DialogHeader>
+          <div className="flex items-center justify-center w-14 h-14 rounded-full bg-primary/10 mx-auto mb-3">
+            <span className="text-3xl">🚀</span>
+          </div>
+          <DialogTitle className="text-center text-xl">Want 4 more free translations?</DialogTitle>
+          <DialogDescription className="text-center">
+            You just used your 1 free translation. Sign in with Google to unlock <strong>4 more for free</strong> — no credit card, no spam.
+          </DialogDescription>
+        </DialogHeader>
+        <div className="bg-accent/40 rounded-xl p-3 my-2">
+          <ul className="space-y-1.5 text-sm text-foreground">
+            <li className="flex items-center gap-2"><span className="text-primary font-bold">✓</span> 4 more free translations instantly</li>
+            <li className="flex items-center gap-2"><span className="text-primary font-bold">✓</span> Save your translation history</li>
+            <li className="flex items-center gap-2"><span className="text-primary font-bold">✓</span> One click with Google — takes 5 seconds</li>
+          </ul>
+        </div>
+        <div className="flex flex-col gap-2 mt-1">
+          <Button
+            className="w-full bg-primary hover:bg-primary/90 text-primary-foreground font-semibold gap-2"
+            onClick={() => { window.location.href = getLoginUrl(); }}
+          >
+            <LogIn className="w-4 h-4" />
+            Sign in with Google — it's free
+          </Button>
+          <button onClick={onClose} className="w-full text-sm text-muted-foreground hover:text-foreground transition-colors py-1">
+            I'll stick with 1 for now
           </button>
         </div>
       </DialogContent>
@@ -428,6 +466,7 @@ export default function Home() {
   const [copiedLinkedIn, setCopiedLinkedIn] = useState(false);
   const [showLoginWall, setShowLoginWall] = useState(false);
   const [showLimitReached, setShowLimitReached] = useState(false);
+  const [showSignInNudge, setShowSignInNudge] = useState(false);
   const [loadingMode, setLoadingMode] = useState<"toLinkedIn" | "fromLinkedIn" | null>(null);
   const [lastTranslationMode, setLastTranslationMode] = useState<"toLinkedIn" | "fromLinkedIn">("toLinkedIn");
 
@@ -452,7 +491,12 @@ export default function Home() {
     onSuccess: (data) => {
       setLinkedinText(data.result);
       setLastTranslationMode("toLinkedIn");
-      refetchUsage();
+      refetchUsage().then((res) => {
+        // After the first anonymous translation, nudge them to sign in
+        if (!isAuthenticated && res.data?.type === "guest" && res.data?.used >= 1) {
+          setTimeout(() => setShowSignInNudge(true), 800);
+        }
+      });
       setLoadingMode(null);
     },
     onError: handleTranslationError,
@@ -462,7 +506,11 @@ export default function Home() {
     onSuccess: (data) => {
       setNormalText(data.result);
       setLastTranslationMode("fromLinkedIn");
-      refetchUsage();
+      refetchUsage().then((res) => {
+        if (!isAuthenticated && res.data?.type === "guest" && res.data?.used >= 1) {
+          setTimeout(() => setShowSignInNudge(true), 800);
+        }
+      });
       setLoadingMode(null);
     },
     onError: handleTranslationError,
@@ -647,14 +695,14 @@ export default function Home() {
           </p>
           {!isAuthenticated && (
             <p className="mt-4 text-sm text-muted-foreground">
-              <strong>5 free translations</strong> — no sign-up required.{" "}
+              <strong>1 free translation</strong> — no sign-up required.{" "}
               <button
                 onClick={() => { window.location.href = getLoginUrl(); }}
                 className="text-primary underline font-medium hover:text-primary/80 transition-colors"
               >
-                Sign in
+                Sign in with Google
               </button>{" "}
-              for 10 more free.
+              to unlock 4 more free.
             </p>
           )}
           {isAuthenticated && (
@@ -674,10 +722,10 @@ export default function Home() {
             {usageData && (
               <div className="w-full sm:max-w-xs">
                 <UsageBar used={usageData.used} limit={usageData.limit} type={usageData.type} />
-                {!isAuthenticated && usageData.remaining <= 2 && usageData.remaining > 0 && (
+                {!isAuthenticated && usageData.remaining === 0 && (
                   <p className="text-xs text-amber-600 mt-1">
-                    Only {usageData.remaining} free left today.{" "}
-                    <button onClick={() => { window.location.href = getLoginUrl(); }} className="underline font-medium">Sign in for 10 more.</button>
+                    Free translation used.{" "}
+                    <button onClick={() => { window.location.href = getLoginUrl(); }} className="underline font-medium">Sign in for 4 more free.</button>
                   </p>
                 )}
                 {isAuthenticated && usageData.remaining <= 5 && usageData.remaining > 0 && (
@@ -889,6 +937,7 @@ export default function Home() {
 
       {/* ── Modals ── */}
       <LoginWallModal open={showLoginWall} onClose={() => setShowLoginWall(false)} />
+      <SignInNudgeModal open={showSignInNudge} onClose={() => setShowSignInNudge(false)} />
       <LimitReachedModal open={showLimitReached} onClose={() => setShowLimitReached(false)} />
     </div>
   );

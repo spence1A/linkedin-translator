@@ -123,7 +123,7 @@ describe("translate - guest limit enforcement", () => {
 
   it("blocks guest when daily limit is reached", async () => {
     const { getGuestUsageToday } = await import("./usageDb");
-    vi.mocked(getGuestUsageToday).mockResolvedValueOnce(5);
+    vi.mocked(getGuestUsageToday).mockResolvedValueOnce(1); // GUEST_FREE_LIMIT is now 1
 
     const caller = appRouter.createCaller(makeGuestCtx());
     await expect(caller.translate.toLinkedIn({ text: "Hello" })).rejects.toThrow("GUEST_LIMIT_REACHED");
@@ -154,14 +154,14 @@ describe("usage.status", () => {
 
   it("returns guest status with correct limit", async () => {
     const { getGuestUsageToday } = await import("./usageDb");
-    vi.mocked(getGuestUsageToday).mockResolvedValueOnce(2);
+    vi.mocked(getGuestUsageToday).mockResolvedValueOnce(0);
 
     const caller = appRouter.createCaller(makeGuestCtx());
     const status = await caller.usage.status();
     expect(status.type).toBe("guest");
-    expect(status.used).toBe(2);
-    expect(status.limit).toBe(5);
-    expect(status.remaining).toBe(3);
+    expect(status.used).toBe(0);
+    expect(status.limit).toBe(1); // GUEST_FREE_LIMIT is now 1
+    expect(status.remaining).toBe(1);
   });
 
   it("returns free_user status for logged-in non-subscriber", async () => {

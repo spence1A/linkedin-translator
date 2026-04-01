@@ -144,3 +144,19 @@
 - [x] Add "Post to LinkedIn" button on output panel (opens shareArticle URL in new tab)
 - [x] Add example prompt chips on input panel (clickable, pre-fills the input)
 - [x] UTM tracking link generated for X sharing
+
+## Round 13: Analytics & Re-engagement Email
+
+- [ ] Query DB: total users, signed-in users, users who translated, users who upgraded
+- [ ] Analyze conversion funnel: visitor → sign-in → first translation → Pro upgrade
+- [ ] Identify dormant segment: signed in but 0 translations or 0 upgrades
+- [ ] Build re-engagement email feature for dormant users
+
+## Round 14: Conversion Funnel - Sign-in Gate
+
+- [x] Change anonymous free limit from 5 to 1 translation
+- [x] After anonymous user's 1st translation completes, show Google sign-in nudge modal ("Want 4 more free translations?")
+- [x] When anonymous user tries to translate again, show login wall modal ("That's your 1 free translation")
+- [x] When signed-in free user hits 5-translation limit, show Pro upgrade modal
+- [x] Update hero copy to reflect new "1 free, sign in for 4 more" messaging
+- [x] Update usage bar copy to reflect new limits

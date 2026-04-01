@@ -13,8 +13,8 @@ export const PLANS = {
   },
 } as const;
 
-/** Free quota for anonymous guests (per IP per day) */
-export const GUEST_FREE_LIMIT = 5;
+/** Free quota for anonymous guests (per IP per day) — just 1 to hook them, then sign-in gate */
+export const GUEST_FREE_LIMIT = 1;
 
 /** Free quota for logged-in users who have NOT subscribed (lifetime total, no reset) */
 export const USER_FREE_LIMIT = 5;
