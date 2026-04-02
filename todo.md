@@ -167,3 +167,10 @@
 - [ ] Rewrite LLM helper to use Google AI Studio (Gemini 1.5 Flash) directly
 - [ ] Keep Manus built-in as fallback if Google key not set
 - [ ] Verify translation quality with new model
+
+## Round 16: Prompt Quality & Example Chips
+
+- [x] Fix S/M/L size enforcement in prompts (model not respecting limits)
+- [x] Add more humor/wit to toLinkedIn prompt while keeping core fact intact
+- [x] Replace 6 example chips with 9 funnier, shorter examples
+- [x] Keep example chips compact (no expand/show more)

@@ -38,14 +38,17 @@ import {
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
 
-// ─── Example prompt chips ────────────────────────────────────────────────────
+// ─── Example prompt chips ────────────────────────────────────────────
 const EXAMPLE_PROMPTS = [
-  "I got fired today",
+  "I got fired",
   "My wife left me",
-  "I ate a sandwich for lunch",
-  "I failed my exam",
-  "I got a promotion",
   "I took a nap",
+  "I ate a sandwich",
+  "I failed my exam",
+  "My startup ran out of money",
+  "I went to the gym once",
+  "I got rejected from my dream job",
+  "I made a to-do list",
 ];
 
 // ─── CDN image URLs ───────────────────────────────────────────────────────────

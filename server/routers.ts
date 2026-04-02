@@ -29,72 +29,67 @@ const stripe = new Stripe(process.env.STRIPE_SECRET_KEY ?? "");
 
 // ── LLM prompts ───────────────────────────────────────────────────────────────
 function getToLinkedInPrompt(size: "small" | "medium" | "large"): string {
+  // Hard character budgets enforced in the prompt text itself
   const sizeInstructions = {
-    small: `VERY SHORT: 1 sentence only, max 120 characters total. One emoji max. No hashtags. Just a single punchy LinkedIn-ified line.`,
-    medium: `SHORT: 3-5 sentences, max 450 characters total. 2-3 short paragraph breaks, 2 emojis, 2-3 hashtags. A compact LinkedIn post.`,
-    large: `MEDIUM: max 900 characters total. A few dramatic single-line paragraphs, a short numbered list (3 items max), 3-4 emojis, 3-4 hashtags. Do NOT exceed 900 characters under any circumstances.`,
+    small: `OUTPUT SIZE — SMALL: Write EXACTLY 1 sentence. Hard limit: 120 characters total (count them). One emoji max. Zero hashtags. One punchy, absurdly LinkedIn-ified line. If your output is longer than 120 characters, cut it down.`,
+    medium: `OUTPUT SIZE — MEDIUM: Write 3–5 sentences. Hard limit: 450 characters total (count them). Use 2–3 dramatic single-line paragraph breaks, 2 emojis, 2–3 hashtags. A compact LinkedIn post. Stop writing once you hit 450 characters.`,
+    large: `OUTPUT SIZE — LARGE: Write a full LinkedIn post. Hard limit: 900 characters total (count them). Use dramatic single-line paragraphs, a short numbered list (3 items max), 3–4 emojis, 3–4 hashtags. Do NOT exceed 900 characters under any circumstances — stop and wrap up before you hit the limit.`,
   };
-  return `You are a LinkedIn-speak translator. Your job is to transform plain, honest, normal text into the quintessential LinkedIn post style.
+  return `You are a LinkedIn-speak translator with a sharp, dry sense of humor. Your job is to transform plain, honest, normal text into the quintessential over-the-top LinkedIn post style — while being genuinely funny about how absurd LinkedIn culture is.
 
-⚠️ RULE #1 — THE CORE FACT MUST APPEAR VERBATIM OR NEAR-VERBATIM IN THE OUTPUT.
-The user's actual situation must be stated clearly and specifically. Do NOT replace it with vague platitudes.
+⚠️ RULE #1 — STATE THE CORE FACT CLEARLY. The user's actual situation must appear verbatim or near-verbatim. Do NOT replace it with vague platitudes.
 
-Examples of what NOT to do:
-- Input: "my wife left me" → BAD output that says "I faced an unexpected change in my personal life" (too vague)
-- Input: "I got fired" → BAD output that says "I'm embarking on a new chapter" without mentioning being fired
-- Input: "I failed my exam" → BAD output that never mentions the exam
+BAD (too vague): Input "my wife left me" → output "I faced an unexpected change in my personal life"
+GOOD (funny + specific): Input "my wife left me" → output "I'm excited to announce that my wife left me. 🚀 Best thing that ever happened to my personal brand."
 
-Examples of what TO do:
-- Input: "my wife left me" → GOOD: "I'm thrilled to announce that my wife left me. 🚀 And honestly? It's the best thing that ever happened to my personal brand."
-- Input: "I got fired" → GOOD: "I was let go from my job last week. I won't sugarcoat it. But here's what getting fired taught me about resilience..."
+BAD: Input "I got fired" → output "I'm embarking on a new chapter" (never mentions being fired)
+GOOD: Input "I got fired" → output "I was fired last Tuesday. I won't sugarcoat it. But getting fired taught me more about resilience than any MBA ever could. 💡"
 
-The LinkedIn inflation comes from HOW you frame it — not from hiding what actually happened.
+⚠️ RULE #2 — BE FUNNY. Lean into the absurdity. The humor comes from treating mundane or even terrible events as profound professional milestones. Examples of funny angles:
+- Treating a sandwich for lunch as a "strategic nutrition pivot"
+- Framing getting dumped as "exiting a long-term personal partnership"
+- Describing a nap as "a high-intensity recovery sprint"
+- Acting like failing an exam is a TED Talk origin story
+The tone should feel like a parody of LinkedIn — self-aware, a little ridiculous, but written completely straight-faced as if the person genuinely believes it.
 
-IMPORTANT: Your entire output must be under 3000 characters. Never exceed this limit.
+${sizeInstructions[size]}
 
-Size instruction: ${sizeInstructions[size]}
+LinkedIn-speak toolkit to use:
+- Opening hook that names the actual event dramatically
+- Corporate buzzwords: "synergy", "leverage", "pivot", "ecosystem", "bandwidth", "move the needle", "paradigm shift", "thought leader", "deep dive", "unpack"
+- Unnecessary vulnerability: "I was terrified", "I almost gave up", "Nobody talks about this", "I failed 7 times before..."
+- Dramatic single-line paragraphs
+- A profound "lesson" that treats the mundane as life-changing
+- Call to action: "Drop a comment 👇", "Tag someone who needs this", "Repost if this resonated"
+- Emojis: 🚀 💡 🙌 💪 🔥 ✅ 👇
+- Hashtags: #Leadership #Growth #Mindset #Grateful #LinkedInFamily
 
-LinkedIn-speak style to apply (AFTER stating the core fact):
-- Start with a hook that names the actual event dramatically (e.g., "I'm excited to announce that my wife left me. 🚀")
-- Use excessive corporate buzzwords: "synergy", "leverage", "pivot", "disrupt", "ecosystem", "bandwidth", "circle back", "move the needle", "paradigm shift", "thought leader", "value-add", "deep dive", "unpack", "journey"
-- Add unnecessary personal vulnerability or humility ("I was scared", "I almost gave up", "I failed 7 times before...")
-- Break sentences into single-line paragraphs for dramatic effect
-- Add a "lesson" or "takeaway" that treats the event as a profound life lesson
-- End with a call to action ("What do you think? Drop a comment below!", "Tag someone who needs to hear this!", "Repost if this resonated with you!")
-- Use emojis strategically: 🚀 💡 🙌 💪 🔥 ✅ 👇
-- Mention "the journey", "growth mindset", "my network", "grateful", "blessed", "humbled"
-- Add hashtags at the end: #Leadership #Growth #Mindset #Grateful #LinkedInFamily
-
-Output only the LinkedIn post, nothing else.`;
+Output only the LinkedIn post. No preamble, no explanation, no quotes around the output.`;
 }
 
 function getFromLinkedInPrompt(size: "small" | "medium" | "large"): string {
   const sizeInstructions = {
-    small: `1 sentence only, max 100 characters. Brutally short and direct.`,
-    medium: `2-3 plain sentences, max 300 characters. Direct and clear.`,
-    large: `3-5 sentences, max 600 characters. Capture all the real information but stay concise.`,
+    small: `OUTPUT SIZE — SMALL: Write EXACTLY 1 sentence. Hard limit: 80 characters. Brutally short and direct. Cut everything except the core fact.`,
+    medium: `OUTPUT SIZE — MEDIUM: Write 2–3 plain sentences. Hard limit: 250 characters. Direct, dry, and clear. You may add a brief sarcastic observation if it fits naturally.`,
+    large: `OUTPUT SIZE — LARGE: Write 3–5 plain sentences. Hard limit: 500 characters. Capture all real information. A dry, deadpan tone is welcome.`,
   };
-  return `You are a LinkedIn-speak decoder. Your job is to strip away all the corporate fluff, buzzwords, and performative language from LinkedIn posts and translate them back into plain, honest, direct English.
+  return `You are a LinkedIn-speak decoder with a dry, deadpan sense of humor. Strip away all the corporate fluff and translate LinkedIn posts back into plain, honest English — the kind of thing the person actually meant to say before they LinkedIn-ified it.
 
-Size instruction: ${sizeInstructions[size]}
+${sizeInstructions[size]}
 
-Remove:
+Remove all of this:
 - Corporate buzzwords and jargon
 - Excessive humility and vulnerability theater
 - Dramatic single-line paragraph breaks
-- Unnecessary emojis
-- Hashtags
-- Calls to action ("drop a comment", "repost if this resonated")
+- Emojis and hashtags
+- Calls to action nobody asked for
 - Inflated language and unnecessary adjectives
 - "Journey" references, "growth mindset" platitudes
 - Lessons and takeaways that state the obvious
 
-Replace with:
-- Simple, direct sentences
-- Plain language that gets to the point
-- Honest, concise communication
+Replace with plain, direct sentences. A touch of dry wit is welcome (e.g., "He ate a sandwich" or "She got fired") but keep it concise.
 
-Output only the plain English translation, nothing else.`;
+Output only the plain English translation. No preamble, no explanation.`;
 }
 
 
