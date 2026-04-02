@@ -160,3 +160,10 @@
 - [x] When signed-in free user hits 5-translation limit, show Pro upgrade modal
 - [x] Update hero copy to reflect new "1 free, sign in for 4 more" messaging
 - [x] Update usage bar copy to reflect new limits
+
+## Round 15: Google AI Studio Integration
+
+- [ ] Add GOOGLE_AI_API_KEY secret
+- [ ] Rewrite LLM helper to use Google AI Studio (Gemini 1.5 Flash) directly
+- [ ] Keep Manus built-in as fallback if Google key not set
+- [ ] Verify translation quality with new model
