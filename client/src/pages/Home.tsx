@@ -42,13 +42,8 @@ import {
 const EXAMPLE_PROMPTS = [
   "I got fired",
   "My wife left me",
-  "I took a nap",
-  "I ate a sandwich",
   "I failed my exam",
-  "My startup ran out of money",
-  "I went to the gym once",
-  "I got rejected from my dream job",
-  "I made a to-do list",
+  "I took a nap",
 ];
 
 // ─── CDN image URLs ───────────────────────────────────────────────────────────
@@ -373,52 +368,75 @@ function LimitReachedModal({ open, onClose }: { open: boolean; onClose: () => vo
   );
 }
 
-// ─── Example Card ─────────────────────────────────────────────────────────────
-const EXAMPLES = [
+// ─── Example Card ───────────────────────────────────────────────────────────────
+const EXAMPLES: { normal: string; linkedin: string }[] = [
   {
-    normal: "I got a new job.",
+    normal: "I got fired.",
     linkedin:
-      "I'm beyond humbled and grateful to announce that I'm embarking on an incredible new chapter in my professional journey. 🚀\n\nThree years ago, I was just a person with a dream.\n\nToday, I'm proud to share that I've accepted a new role.\n\nThe road wasn't easy.\nThere were setbacks.\nThere were doubts.\nBut I kept going.\n\nLesson: Never stop believing in yourself. 💡\n\nTag someone who needs to hear this today! 👇\n\n#NewBeginnings #Grateful #Journey #Growth #Blessed",
+      "I was let go from my position last Friday. 🚀\n\nI won't sugarcoat it.\n\nBut here's what I've realized in the 72 hours since: getting fired was the most clarifying professional experience of my career.\n\nI had been comfortable. Too comfortable.\n\nThis pivot is forcing me to reconnect with my core competencies and ask the hard questions about where I want to take my personal brand next.\n\nTo my former colleagues: thank you for the journey. 🙌\n\nTo my network: I'm open to conversations. Let's connect.\n\n#OpenToWork #Resilience #GrowthMindset #NewChapter",
   },
   {
-    normal: "I went to the store.",
+    normal: "My wife left me.",
     linkedin:
-      "I never thought a trip to the store would teach me so much about life. 🙌\n\nYesterday, I did something radical.\n\nI went to the store.\n\nAnd as I walked those aisles, I realized: every product on that shelf represents someone's hustle, someone's dream, someone's 3 AM grind.\n\nHere's what the store taught me about success:\n1. Know what you need before you go in\n2. Stay focused — distractions are everywhere\n3. Always check the expiration date (on opportunities too)\n\nThe biggest lesson? Show up. Every single day. 💪\n\nRepost if this resonated with you! 🔥\n\n#Mindset #Leadership #GrowthMindset #LinkedInFamily",
+      "I'm sharing something deeply personal today. My wife and I have decided to go our separate ways. 💡\n\nThis wasn't the outcome I planned for.\n\nBut I've learned that the most important pivots in life are rarely the ones you choose.\n\nIn the past two weeks, I've done more inner work than in the past two years.\n\nI'm grateful for the growth. I'm grateful for the lessons. And I'm grateful for every single person in my network who has reached out.\n\nIf you're going through something hard right now: you are not alone. 🙌\n\n#Resilience #PersonalGrowth #Grateful #Journey",
   },
   {
-    normal: "I failed at something.",
+    normal: "I took a nap.",
     linkedin:
-      "Unpopular opinion: Failure is the best thing that ever happened to me. 🔥\n\nI failed.\n\nCompletely.\n\nAnd it was the greatest gift I ever received.\n\nBecause in that moment of failure, I discovered something about myself that success could never have taught me.\n\nI discovered resilience.\nI discovered grit.\nI discovered that I was capable of more than I ever imagined.\n\nFailure isn't the opposite of success.\nIt's part of the journey. 🚀\n\nWhat's a failure that changed your life? Drop it in the comments. 👇\n\n#Resilience #Failure #GrowthMindset #Entrepreneurship #Hustle",
+      "Controversial take: the most productive thing I did today was sleep for 45 minutes at 2pm. 💪\n\nOur culture glorifies the grind. The 5am wake-ups. The 80-hour weeks.\n\nBut nobody talks about strategic recovery.\n\nI blocked my calendar. I closed my laptop. I napped.\n\nAnd I came back to my afternoon with 3x the clarity, focus, and bandwidth.\n\nHigh performers don't just optimize their output. They optimize their recovery. 🚀\n\nDrop a 👏 if you're finally giving yourself permission to rest.\n\n#Productivity #Leadership #Wellness #GrowthMindset",
+  },
+  {
+    normal: "I ate a sandwich.",
+    linkedin:
+      "Today I made a decision that changed everything. I ate a sandwich. 💡\n\nNot just any sandwich. A deliberate, intentional sandwich.\n\nAs I sat there, I thought: every ingredient on this plate was chosen. Curated. Optimized.\n\nAnd I realized: that's exactly how I approach my career.\n\nYou are what you consume — the content, the conversations, the calories.\n\nFuel your body. Fuel your hustle. Fuel your vision. 🚀\n\nWhat did you eat today? Drop it in the comments. Let's normalize talking about nutrition in the workplace.\n\n#Mindset #Wellness #Leadership #LinkedInFamily",
+  },
+  {
+    normal: "I failed my exam.",
+    linkedin:
+      "I failed my exam. I'm putting it out there because nobody talks about this. 🔥\n\nI studied. I prepared. I showed up.\n\nAnd I still failed.\n\nFor 24 hours, I let myself feel it. The embarrassment. The self-doubt. The urge to quit.\n\nThen I asked myself: what is this failure trying to teach me?\n\nThe answer changed my entire approach to learning.\n\nFailure isn't the opposite of success. It's the curriculum. 🚀\n\nTag someone who needs to hear this today. 👇\n\n#GrowthMindset #Resilience #NeverGiveUp #Learning",
+  },
+  {
+    normal: "My startup ran out of money.",
+    linkedin:
+      "I have to be honest with my network. We ran out of runway. 💡\n\nAfter 18 months of building, pitching, and pivoting, we made the difficult decision to wind down operations.\n\nThis is not the update I wanted to share.\n\nBut I believe in radical transparency. And I believe that the lessons from this failure are worth more than any exit ever could have been.\n\nHere's what building a company that didn't make it taught me:\n1. Product-market fit is not optional\n2. Burn rate is a mindset, not just a metric\n3. Your team is everything\n\nI'm grateful for every investor, advisor, and early user who believed in us. 🙌\n\n#Entrepreneurship #StartupLife #Resilience #Founder",
+  },
+  {
+    normal: "I went to the gym once.",
+    linkedin:
+      "I did something yesterday I haven't done in a long time. I went to the gym. 💪\n\nOne session. 47 minutes. Nothing remarkable.\n\nBut here's what I realized on the treadmill: every transformation starts with a single rep.\n\nI didn't go to get fit. I went to prove to myself that I still could.\n\nAnd that proof — that small act of showing up — is the foundation of every meaningful change I've ever made in my career and my life.\n\nThe gym isn't about the gym. It's about who you become when you stop making excuses. 🚀\n\n#Discipline #Mindset #PersonalGrowth #Consistency",
+  },
+  {
+    normal: "I got rejected from my dream job.",
+    linkedin:
+      "I didn't get the job. 💡\n\nI prepared for months. I nailed every round. I genuinely believed it was mine.\n\nThen came the email.\n\nFor a few hours, I was devastated. I won't pretend otherwise.\n\nBut then I did something that changed my perspective: I wrote down everything I learned in the process.\n\nThe answer filled three pages.\n\nRejection isn't a closed door. It's a masterclass in disguise. 🚀\n\nIf you've been rejected recently, I see you. Keep going.\n\nRepost if this resonated. 👇\n\n#Resilience #CareerGrowth #NeverGiveUp #GrowthMindset",
+  },
+  {
+    normal: "I made a to-do list.",
+    linkedin:
+      "This morning I did something that completely transformed my productivity. I made a to-do list. ✅\n\nNot a casual list. A strategic, prioritized, time-blocked action plan.\n\nAnd as I wrote each item down, I felt something shift.\n\nClarity. Focus. Intentionality.\n\nHere's what 10 years of high performance has taught me: the people who win aren't the ones with the best ideas. They're the ones who write things down and actually do them.\n\nYour to-do list is your roadmap. Treat it like one. 🚀\n\nWhat's the #1 thing on your list today? Drop it below. 👇\n\n#Productivity #Leadership #Mindset #GrowthHacking",
   },
 ];
 
 function ExampleCard({ normal, linkedin }: { normal: string; linkedin: string }) {
-  const [expanded, setExpanded] = useState(false);
   return (
-    <div className="bg-card border border-border rounded-xl overflow-hidden shadow-sm hover:shadow-md transition-shadow">
-      <div className="p-5">
-        <div className="flex items-start gap-3 mb-4">
-          <span className="inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-semibold bg-secondary text-secondary-foreground border border-border shrink-0">
+    <div className="bg-card border border-border rounded-xl overflow-hidden shadow-sm hover:shadow-md transition-shadow flex flex-col">
+      <div className="p-4 border-b border-border bg-secondary/30">
+        <div className="flex items-start gap-2">
+          <span className="inline-flex items-center px-2 py-0.5 rounded-full text-xs font-semibold bg-secondary text-secondary-foreground border border-border shrink-0 mt-0.5">
             Normal
           </span>
-          <p className="text-foreground text-sm leading-relaxed">{normal}</p>
+          <p className="text-foreground text-sm leading-relaxed font-medium">{normal}</p>
         </div>
-        <div className="border-t border-border pt-4">
-          <div className="flex items-center justify-between mb-2">
-            <span className="inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-semibold bg-primary text-primary-foreground">
-              LinkedIn Speak
-            </span>
-            <button
-              onClick={() => setExpanded(!expanded)}
-              className="text-muted-foreground hover:text-primary transition-colors flex items-center gap-1 text-xs"
-            >
-              {expanded ? <><span>Show less</span><ChevronUp className="w-3 h-3" /></> : <><span>Show full post</span><ChevronDown className="w-3 h-3" /></>}
-            </button>
-          </div>
-          <p className={`text-foreground text-sm leading-relaxed whitespace-pre-line ${!expanded ? "line-clamp-3" : ""}`}>
-            {linkedin}
-          </p>
+      </div>
+      <div className="p-4 flex-1">
+        <div className="flex items-center gap-2 mb-3">
+          <span className="inline-flex items-center px-2 py-0.5 rounded-full text-xs font-semibold bg-primary text-primary-foreground">
+            LinkedIn Speak
+          </span>
         </div>
+        <p className="text-foreground text-sm leading-relaxed whitespace-pre-line">
+          {linkedin}
+        </p>
       </div>
     </div>
   );
@@ -896,12 +914,12 @@ export default function Home() {
 
       {/* ── Examples ── */}
       <section className="py-10 md:py-14 bg-white border-t border-border">
-        <div className="container max-w-5xl mx-auto">
+        <div className="container max-w-6xl mx-auto">
           <div className="text-center mb-8">
             <h2 className="text-2xl md:text-3xl font-bold text-foreground mb-2">See it in action</h2>
-            <p className="text-muted-foreground text-sm md:text-base">Real examples of normal text transformed into LinkedIn-speak.</p>
+            <p className="text-muted-foreground text-sm md:text-base">9 real examples of normal text transformed into LinkedIn-speak.</p>
           </div>
-          <div className="grid grid-cols-1 md:grid-cols-3 gap-5">
+          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-5">
             {EXAMPLES.map((ex, i) => <ExampleCard key={i} normal={ex.normal} linkedin={ex.linkedin} />)}
           </div>
         </div>

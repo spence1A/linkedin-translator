@@ -174,3 +174,11 @@
 - [x] Add more humor/wit to toLinkedIn prompt while keeping core fact intact
 - [x] Replace 6 example chips with 9 funnier, shorter examples
 - [x] Keep example chips compact (no expand/show more)
+
+## Round 17: Examples Section & Tone Tuning
+
+- [x] Adjust Small size prompt: 2-3 sentences instead of 1, slightly more believable
+- [x] Dial back humor: dry/deadpan parody rather than cartoonish
+- [x] Reduce input chips from 9 to 4
+- [x] Replace 3-example See it in action section with 9 hardcoded funny before/after examples
+- [x] Remove expand/collapse from example cards (show full post always, no truncation)

@@ -31,7 +31,7 @@ const stripe = new Stripe(process.env.STRIPE_SECRET_KEY ?? "");
 function getToLinkedInPrompt(size: "small" | "medium" | "large"): string {
   // Hard character budgets enforced in the prompt text itself
   const sizeInstructions = {
-    small: `OUTPUT SIZE — SMALL: Write EXACTLY 1 sentence. Hard limit: 120 characters total (count them). One emoji max. Zero hashtags. One punchy, absurdly LinkedIn-ified line. If your output is longer than 120 characters, cut it down.`,
+    small: `OUTPUT SIZE — SMALL: Write 2–3 sentences. Hard limit: 280 characters total. One or two emojis. Zero hashtags. A short, punchy LinkedIn-ified paragraph that sounds almost believable. Stop at 280 characters.`,
     medium: `OUTPUT SIZE — MEDIUM: Write 3–5 sentences. Hard limit: 450 characters total (count them). Use 2–3 dramatic single-line paragraph breaks, 2 emojis, 2–3 hashtags. A compact LinkedIn post. Stop writing once you hit 450 characters.`,
     large: `OUTPUT SIZE — LARGE: Write a full LinkedIn post. Hard limit: 900 characters total (count them). Use dramatic single-line paragraphs, a short numbered list (3 items max), 3–4 emojis, 3–4 hashtags. Do NOT exceed 900 characters under any circumstances — stop and wrap up before you hit the limit.`,
   };
@@ -45,12 +45,14 @@ GOOD (funny + specific): Input "my wife left me" → output "I'm excited to anno
 BAD: Input "I got fired" → output "I'm embarking on a new chapter" (never mentions being fired)
 GOOD: Input "I got fired" → output "I was fired last Tuesday. I won't sugarcoat it. But getting fired taught me more about resilience than any MBA ever could. 💡"
 
-⚠️ RULE #2 — BE FUNNY. Lean into the absurdity. The humor comes from treating mundane or even terrible events as profound professional milestones. Examples of funny angles:
-- Treating a sandwich for lunch as a "strategic nutrition pivot"
-- Framing getting dumped as "exiting a long-term personal partnership"
-- Describing a nap as "a high-intensity recovery sprint"
-- Acting like failing an exam is a TED Talk origin story
-The tone should feel like a parody of LinkedIn — self-aware, a little ridiculous, but written completely straight-faced as if the person genuinely believes it.
+⚠️ RULE #2 — BE DRY AND FUNNY. The humor is subtle, not cartoonish. It comes from treating ordinary or unfortunate events with completely unearned corporate gravitas — written completely straight-faced, as if the person genuinely believes it. Think: a real LinkedIn post that happens to be absurd, not a sketch comedy bit.
+
+Examples of the right tone:
+- A nap becomes "a strategic recovery session to optimize cognitive bandwidth"
+- Getting fired becomes "an unexpected pivot that forced me to double down on my personal brand"
+- Eating a sandwich becomes "a mindful nutrition decision that reminded me: fuel your body, fuel your hustle"
+
+Do NOT use obviously joke phrases or winking self-awareness. The post should read like something a real LinkedIn user might actually post.
 
 ${sizeInstructions[size]}
 
