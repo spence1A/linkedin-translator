@@ -373,47 +373,47 @@ const EXAMPLES: { normal: string; linkedin: string }[] = [
   {
     normal: "I got fired.",
     linkedin:
-      "I was let go from my position last Friday. 🚀\n\nI won't sugarcoat it.\n\nBut here's what I've realized in the 72 hours since: getting fired was the most clarifying professional experience of my career.\n\nI had been comfortable. Too comfortable.\n\nThis pivot is forcing me to reconnect with my core competencies and ask the hard questions about where I want to take my personal brand next.\n\nTo my former colleagues: thank you for the journey. 🙌\n\nTo my network: I'm open to conversations. Let's connect.\n\n#OpenToWork #Resilience #GrowthMindset #NewChapter",
+      "I was let go on Friday. 🚀\n\nGetting fired was the most clarifying professional experience of my career.\n\nI had been comfortable. Too comfortable.\n\nTo my network: I'm open to conversations. Let's connect.\n\n#OpenToWork #Resilience #NewChapter",
   },
   {
     normal: "My wife left me.",
     linkedin:
-      "I'm sharing something deeply personal today. My wife and I have decided to go our separate ways. 💡\n\nThis wasn't the outcome I planned for.\n\nBut I've learned that the most important pivots in life are rarely the ones you choose.\n\nIn the past two weeks, I've done more inner work than in the past two years.\n\nI'm grateful for the growth. I'm grateful for the lessons. And I'm grateful for every single person in my network who has reached out.\n\nIf you're going through something hard right now: you are not alone. 🙌\n\n#Resilience #PersonalGrowth #Grateful #Journey",
+      "My wife and I have decided to go our separate ways. 💡\n\nThe most important pivots in life are rarely the ones you choose.\n\nIn the past two weeks, I've done more inner work than in the past two years.\n\nGrateful for the growth.\n\n#PersonalGrowth #Resilience #Journey",
   },
   {
     normal: "I took a nap.",
     linkedin:
-      "Controversial take: the most productive thing I did today was sleep for 45 minutes at 2pm. 💪\n\nOur culture glorifies the grind. The 5am wake-ups. The 80-hour weeks.\n\nBut nobody talks about strategic recovery.\n\nI blocked my calendar. I closed my laptop. I napped.\n\nAnd I came back to my afternoon with 3x the clarity, focus, and bandwidth.\n\nHigh performers don't just optimize their output. They optimize their recovery. 🚀\n\nDrop a 👏 if you're finally giving yourself permission to rest.\n\n#Productivity #Leadership #Wellness #GrowthMindset",
+      "The most productive thing I did today was sleep for 45 minutes at 2pm. 💪\n\nNobody talks about strategic recovery.\n\nI blocked my calendar. I napped. I came back with 3x the bandwidth.\n\nHigh performers don't just optimize output. They optimize recovery. 🚀\n\n#Productivity #Wellness #GrowthMindset",
   },
   {
     normal: "I ate a sandwich.",
     linkedin:
-      "Today I made a decision that changed everything. I ate a sandwich. 💡\n\nNot just any sandwich. A deliberate, intentional sandwich.\n\nAs I sat there, I thought: every ingredient on this plate was chosen. Curated. Optimized.\n\nAnd I realized: that's exactly how I approach my career.\n\nYou are what you consume — the content, the conversations, the calories.\n\nFuel your body. Fuel your hustle. Fuel your vision. 🚀\n\nWhat did you eat today? Drop it in the comments. Let's normalize talking about nutrition in the workplace.\n\n#Mindset #Wellness #Leadership #LinkedInFamily",
+      "Today I made a decision that changed everything. I ate a sandwich. 💡\n\nNot just any sandwich. A deliberate, intentional sandwich.\n\nYou are what you consume — the content, the conversations, the calories.\n\nFuel your body. Fuel your hustle.\n\n#Mindset #Wellness #Leadership",
   },
   {
     normal: "I failed my exam.",
     linkedin:
-      "I failed my exam. I'm putting it out there because nobody talks about this. 🔥\n\nI studied. I prepared. I showed up.\n\nAnd I still failed.\n\nFor 24 hours, I let myself feel it. The embarrassment. The self-doubt. The urge to quit.\n\nThen I asked myself: what is this failure trying to teach me?\n\nThe answer changed my entire approach to learning.\n\nFailure isn't the opposite of success. It's the curriculum. 🚀\n\nTag someone who needs to hear this today. 👇\n\n#GrowthMindset #Resilience #NeverGiveUp #Learning",
+      "I failed my exam. Nobody talks about this. 🔥\n\nI studied. I prepared. I showed up. And I still failed.\n\nFailure isn't the opposite of success. It's the curriculum. 🚀\n\nTag someone who needs to hear this. 👇\n\n#GrowthMindset #Resilience #NeverGiveUp",
   },
   {
     normal: "My startup ran out of money.",
     linkedin:
-      "I have to be honest with my network. We ran out of runway. 💡\n\nAfter 18 months of building, pitching, and pivoting, we made the difficult decision to wind down operations.\n\nThis is not the update I wanted to share.\n\nBut I believe in radical transparency. And I believe that the lessons from this failure are worth more than any exit ever could have been.\n\nHere's what building a company that didn't make it taught me:\n1. Product-market fit is not optional\n2. Burn rate is a mindset, not just a metric\n3. Your team is everything\n\nI'm grateful for every investor, advisor, and early user who believed in us. 🙌\n\n#Entrepreneurship #StartupLife #Resilience #Founder",
+      "We ran out of runway. 💡\n\nAfter 18 months of building and pivoting, we made the difficult decision to wind down.\n\nThe lessons from this failure are worth more than any exit could have been.\n\nGrateful for every person who believed in us. 🙌\n\n#StartupLife #Resilience #Founder",
   },
   {
     normal: "I went to the gym once.",
     linkedin:
-      "I did something yesterday I haven't done in a long time. I went to the gym. 💪\n\nOne session. 47 minutes. Nothing remarkable.\n\nBut here's what I realized on the treadmill: every transformation starts with a single rep.\n\nI didn't go to get fit. I went to prove to myself that I still could.\n\nAnd that proof — that small act of showing up — is the foundation of every meaningful change I've ever made in my career and my life.\n\nThe gym isn't about the gym. It's about who you become when you stop making excuses. 🚀\n\n#Discipline #Mindset #PersonalGrowth #Consistency",
+      "I went to the gym yesterday. One session. 47 minutes. 💪\n\nEvery transformation starts with a single rep.\n\nI didn't go to get fit. I went to prove to myself that I still could.\n\nThe gym isn't about the gym. 🚀\n\n#Discipline #Mindset #Consistency",
   },
   {
     normal: "I got rejected from my dream job.",
     linkedin:
-      "I didn't get the job. 💡\n\nI prepared for months. I nailed every round. I genuinely believed it was mine.\n\nThen came the email.\n\nFor a few hours, I was devastated. I won't pretend otherwise.\n\nBut then I did something that changed my perspective: I wrote down everything I learned in the process.\n\nThe answer filled three pages.\n\nRejection isn't a closed door. It's a masterclass in disguise. 🚀\n\nIf you've been rejected recently, I see you. Keep going.\n\nRepost if this resonated. 👇\n\n#Resilience #CareerGrowth #NeverGiveUp #GrowthMindset",
+      "I didn't get the job. 💡\n\nI prepared for months. I nailed every round. Then came the email.\n\nRejection isn't a closed door. It's a masterclass in disguise. 🚀\n\nIf you've been rejected recently: keep going. 👇\n\n#Resilience #CareerGrowth #NeverGiveUp",
   },
   {
     normal: "I made a to-do list.",
     linkedin:
-      "This morning I did something that completely transformed my productivity. I made a to-do list. ✅\n\nNot a casual list. A strategic, prioritized, time-blocked action plan.\n\nAnd as I wrote each item down, I felt something shift.\n\nClarity. Focus. Intentionality.\n\nHere's what 10 years of high performance has taught me: the people who win aren't the ones with the best ideas. They're the ones who write things down and actually do them.\n\nYour to-do list is your roadmap. Treat it like one. 🚀\n\nWhat's the #1 thing on your list today? Drop it below. 👇\n\n#Productivity #Leadership #Mindset #GrowthHacking",
+      "This morning I made a to-do list. It completely transformed my productivity. ✅\n\nNot a casual list. A strategic, prioritized, time-blocked action plan.\n\nThe people who win aren't the ones with the best ideas. They're the ones who write things down.\n\nYour to-do list is your roadmap. 🚀\n\n#Productivity #Leadership #Mindset",
   },
 ];
 

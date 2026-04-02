@@ -182,3 +182,7 @@
 - [x] Reduce input chips from 9 to 4
 - [x] Replace 3-example See it in action section with 9 hardcoded funny before/after examples
 - [x] Remove expand/collapse from example cards (show full post always, no truncation)
+
+## Round 18: Bite-sized Examples
+
+- [x] Shorten all 9 example LinkedIn outputs to 3-5 lines max (keep dry humor)
