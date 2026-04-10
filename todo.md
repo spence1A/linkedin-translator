@@ -201,3 +201,9 @@
 - [x] Profile view: work history entries with comment threads per job
 - [x] Credibility vote per comment (Accurate / Exaggerated)
 - [x] Nav link to BS Detector in header
+
+## BS Detector Fixes
+
+- [x] Redesign BS Detector: replace scraping with manual profile + job entry creation
+- [x] Add step-by-step explainer section to BS Detector page (red theme)
+- [x] Add tRPC procedures for manual profile creation and job entry management

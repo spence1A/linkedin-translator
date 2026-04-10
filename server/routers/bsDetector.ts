@@ -1,19 +1,17 @@
 /**
  * BS Detector tRPC router.
- * All procedures require authentication (Google OAuth).
- * Scraping is only triggered by logged-in users.
+ * Profiles and job entries are created manually by users (no scraping).
+ * All write operations require authentication.
  */
 import { z } from "zod";
 import { TRPCError } from "@trpc/server";
 import { publicProcedure, protectedProcedure, router } from "../_core/trpc";
-import {
-  extractLinkedInSlug,
-  normaliseLinkedInUrl,
-  scrapeLinkedInProfile,
-} from "../linkedinScraper";
+import { extractLinkedInSlug } from "../linkedinScraper";
 import {
   getProfileBySlug,
-  upsertProfile,
+  getAllProfiles,
+  createProfileManual,
+  addJobEntryManual,
   getJobEntriesForProfile,
   getCommentsForJobEntry,
   createComment,
@@ -22,17 +20,15 @@ import {
   getCommentCountForProfile,
 } from "../bsDetectorDb";
 
-// How long before we re-scrape a cached profile (24 hours)
-const RESCRAPE_AFTER_MS = 24 * 60 * 60 * 1000;
-
 export const bsDetectorRouter = router({
   /**
-   * Look up (and optionally scrape) a LinkedIn profile.
-   * Requires login. Returns cached data if fresh enough.
+   * Search for an existing profile by LinkedIn URL slug.
+   * Public — anyone can look up a profile that already exists.
+   * Returns null if not found (so the UI can offer to create it).
    */
-  getProfile: protectedProcedure
-    .input(z.object({ linkedinUrl: z.string().url() }))
-    .query(async ({ input, ctx }) => {
+  findProfile: publicProcedure
+    .input(z.object({ linkedinUrl: z.string() }))
+    .query(async ({ input }) => {
       const slug = extractLinkedInSlug(input.linkedinUrl);
       if (!slug) {
         throw new TRPCError({
@@ -40,77 +36,92 @@ export const bsDetectorRouter = router({
           message: "That doesn't look like a valid LinkedIn profile URL. Try: https://www.linkedin.com/in/username",
         });
       }
+      const profile = await getProfileBySlug(slug);
+      if (!profile) return { profile: null, jobEntries: [], commentCount: 0 };
+      const entries = await getJobEntriesForProfile(profile.id);
+      const commentCount = await getCommentCountForProfile(profile.id);
+      return { profile, jobEntries: entries, commentCount };
+    }),
 
-      // Check cache
-      const cached = await getProfileBySlug(slug);
-      const isStale =
-        !cached ||
-        Date.now() - new Date(cached.scrapedAt).getTime() > RESCRAPE_AFTER_MS;
+  /**
+   * Get all profiles (for the "recently reviewed" section).
+   */
+  listProfiles: publicProcedure.query(async () => {
+    return getAllProfiles(10);
+  }),
 
-      if (cached && !isStale) {
-        const entries = await getJobEntriesForProfile(cached.id);
-        const commentCount = await getCommentCountForProfile(cached.id);
-        return {
-          profile: cached,
-          jobEntries: entries,
-          commentCount,
-          fromCache: true,
-        };
-      }
-
-      // Scrape fresh data
-      try {
-        const scraped = await scrapeLinkedInProfile(input.linkedinUrl);
-        const profile = await upsertProfile(
-          scraped.slug,
-          scraped.fullUrl,
-          scraped.fullName,
-          scraped.headline,
-          scraped.profilePhotoUrl,
-          scraped.workExperience,
-          ctx.user.id
-        );
-        const entries = await getJobEntriesForProfile(profile.id);
-        const commentCount = await getCommentCountForProfile(profile.id);
-        return {
-          profile,
-          jobEntries: entries,
-          commentCount,
-          fromCache: false,
-        };
-      } catch (err: unknown) {
-        // If scrape fails but we have cached data, return it
-        if (cached) {
-          const entries = await getJobEntriesForProfile(cached.id);
-          const commentCount = await getCommentCountForProfile(cached.id);
-          return {
-            profile: cached,
-            jobEntries: entries,
-            commentCount,
-            fromCache: true,
-          };
-        }
-        const message = err instanceof Error ? err.message : "Scrape failed";
+  /**
+   * Create a new profile manually. Requires login.
+   * The person submitting provides the subject's name, headline, and LinkedIn URL.
+   */
+  createProfile: protectedProcedure
+    .input(
+      z.object({
+        linkedinUrl: z.string(),
+        fullName: z.string().min(2).max(200),
+        headline: z.string().max(300).optional(),
+      })
+    )
+    .mutation(async ({ input, ctx }) => {
+      const slug = extractLinkedInSlug(input.linkedinUrl);
+      if (!slug) {
         throw new TRPCError({
-          code: "INTERNAL_SERVER_ERROR",
-          message: `Could not load this LinkedIn profile: ${message}`,
+          code: "BAD_REQUEST",
+          message: "Invalid LinkedIn profile URL.",
         });
       }
+      const existing = await getProfileBySlug(slug);
+      if (existing) {
+        const entries = await getJobEntriesForProfile(existing.id);
+        const commentCount = await getCommentCountForProfile(existing.id);
+        return { profile: existing, jobEntries: entries, commentCount };
+      }
+      const profile = await createProfileManual(
+        slug,
+        `https://www.linkedin.com/in/${slug}/`,
+        input.fullName,
+        input.headline ?? "",
+        ctx.user.id
+      );
+      return { profile, jobEntries: [], commentCount: 0 };
+    }),
+
+  /**
+   * Add a job entry to an existing profile. Requires login.
+   */
+  addJobEntry: protectedProcedure
+    .input(
+      z.object({
+        profileId: z.number(),
+        company: z.string().min(1).max(200),
+        title: z.string().min(1).max(200),
+        startDate: z.string().max(20),
+        endDate: z.string().max(20).optional(),
+        description: z.string().max(1000).optional(),
+      })
+    )
+    .mutation(async ({ input }) => {
+      const entry = await addJobEntryManual({
+        profileId: input.profileId,
+        company: input.company,
+        title: input.title,
+        startDate: input.startDate,
+        endDate: input.endDate ?? "Present",
+        description: input.description ?? "",
+      });
+      return { entry };
     }),
 
   /**
    * Get comments for a specific job entry.
-   * Public: logged-out users get a preview (first 1 comment only).
-   * Logged-in users get all comments.
+   * Logged-out users get a preview (first 1 comment only, truncated).
    */
   getComments: publicProcedure
     .input(z.object({ jobEntryId: z.number() }))
     .query(async ({ input, ctx }) => {
       const all = await getCommentsForJobEntry(input.jobEntryId);
       const isLoggedIn = !!ctx.user;
-
       if (!isLoggedIn) {
-        // Preview: return first comment only, with text truncated
         const preview = all.slice(0, 1).map((c) => ({
           ...c,
           commentText: c.commentText.substring(0, 80) + (c.commentText.length > 80 ? "…" : ""),
@@ -118,7 +129,6 @@ export const bsDetectorRouter = router({
         }));
         return { comments: preview, totalCount: all.length, isPreview: true };
       }
-
       return {
         comments: all.map((c) => ({ ...c, isPreview: false })),
         totalCount: all.length,
@@ -128,7 +138,6 @@ export const bsDetectorRouter = router({
 
   /**
    * Add a comment on a job entry. Requires login.
-   * Commenter must specify their relationship type.
    */
   addComment: protectedProcedure
     .input(
@@ -152,67 +161,6 @@ export const bsDetectorRouter = router({
         commentText: input.commentText,
       });
       return { comment };
-    }),
-
-  /**
-   * Submit a LinkedIn URL for verification.
-   * We scrape the commenter's own profile and check for date overlap.
-   */
-  verifyComment: protectedProcedure
-    .input(
-      z.object({
-        commentId: z.number(),
-        verifierLinkedinUrl: z.string().url(),
-        // The job entry details to check overlap against
-        targetCompany: z.string(),
-        targetStartDate: z.string(),
-        targetEndDate: z.string(),
-      })
-    )
-    .mutation(async ({ input, ctx }) => {
-      // Scrape the commenter's own LinkedIn profile
-      let verified = false;
-      let reason = "no_overlap";
-
-      try {
-        const scraped = await scrapeLinkedInProfile(input.verifierLinkedinUrl);
-
-        // Check if any of their jobs overlap with the target job entry
-        for (const exp of scraped.workExperience) {
-          const companyMatch =
-            exp.company.toLowerCase().includes(input.targetCompany.toLowerCase()) ||
-            input.targetCompany.toLowerCase().includes(exp.company.toLowerCase());
-
-          if (companyMatch) {
-            // Simple year-based overlap check
-            const targetStart = parseInt(input.targetStartDate) || 0;
-            const targetEnd =
-              input.targetEndDate === "Present"
-                ? new Date().getFullYear()
-                : parseInt(input.targetEndDate) || new Date().getFullYear();
-            const expStart = parseInt(exp.startDate) || 0;
-            const expEnd =
-              exp.endDate === "Present"
-                ? new Date().getFullYear()
-                : parseInt(exp.endDate) || new Date().getFullYear();
-
-            const overlaps = expStart <= targetEnd && expEnd >= targetStart;
-            if (overlaps) {
-              verified = true;
-              reason = "overlap_confirmed";
-              break;
-            }
-          }
-        }
-      } catch {
-        reason = "scrape_failed";
-      }
-
-      if (verified) {
-        await markCommentVerified(input.commentId, ctx.user.id);
-      }
-
-      return { verified, reason };
     }),
 
   /**

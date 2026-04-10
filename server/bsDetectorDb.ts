@@ -13,8 +13,96 @@ import {
 } from "../drizzle/schema";
 import { eq, and, sql } from "drizzle-orm";
 import type { WorkExperience } from "./linkedinScraper";
+import crypto from "crypto";
 
-// ── Profile helpers ───────────────────────────────────────────────────────────
+function hashEntry(company: string, title: string, startDate: string): string {
+  return crypto
+    .createHash("sha256")
+    .update(`${company}|${title}|${startDate}`)
+    .digest("hex")
+    .substring(0, 16);
+}
+
+// ── Profile helpers ─────────────────────────────────────────────────────────
+
+export async function getAllProfiles(limit = 10): Promise<LinkedinProfile[]> {
+  const db = await getDb();
+  if (!db) return [];
+  return db
+    .select()
+    .from(linkedinProfiles)
+    .orderBy(sql`scrapedAt DESC`)
+    .limit(limit);
+}
+
+export async function createProfileManual(
+  slug: string,
+  fullUrl: string,
+  fullName: string,
+  headline: string,
+  createdByUserId: number
+): Promise<LinkedinProfile> {
+  const db = await getDb();
+  if (!db) throw new Error("Database not available");
+
+  await db.insert(linkedinProfiles).values({
+    linkedinSlug: slug,
+    fullUrl,
+    fullName,
+    headline,
+    profilePhotoUrl: "",
+    workExperienceJson: JSON.stringify([]),
+    scrapedByUserId: createdByUserId,
+    scrapedAt: new Date(),
+  });
+
+  const created = await getProfileBySlug(slug);
+  if (!created) throw new Error("Failed to create profile");
+  return created;
+}
+
+export async function addJobEntryManual(params: {
+  profileId: number;
+  company: string;
+  title: string;
+  startDate: string;
+  endDate: string;
+  description: string;
+}): Promise<JobEntry> {
+  const db = await getDb();
+  if (!db) throw new Error("Database not available");
+
+  const entryHash = hashEntry(params.company, params.title, params.startDate);
+
+  // Check if this entry already exists
+  const existing = await db
+    .select()
+    .from(jobEntries)
+    .where(and(eq(jobEntries.profileId, params.profileId), eq(jobEntries.entryHash, entryHash)))
+    .limit(1);
+
+  if (existing[0]) return existing[0];
+
+  await db.insert(jobEntries).values({
+    profileId: params.profileId,
+    company: params.company,
+    title: params.title,
+    startDate: params.startDate,
+    endDate: params.endDate,
+    description: params.description,
+    entryHash,
+  });
+
+  const [created] = await db
+    .select()
+    .from(jobEntries)
+    .where(and(eq(jobEntries.profileId, params.profileId), eq(jobEntries.entryHash, entryHash)))
+    .limit(1);
+
+  return created;
+}
+
+// ── Profile helpers (original) ────────────────────────────────────────────────
 
 export async function getProfileBySlug(slug: string): Promise<LinkedinProfile | null> {
   const db = await getDb();

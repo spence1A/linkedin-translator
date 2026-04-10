@@ -1,36 +1,431 @@
 import { useState } from "react";
-import { useLocation } from "wouter";
 import { trpc } from "@/lib/trpc";
 import { useAuth } from "@/_core/hooks/useAuth";
 import { getLoginUrl } from "@/const";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
-import { Card, CardContent } from "@/components/ui/card";
+import { Textarea } from "@/components/ui/textarea";
+import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
-import { AlertCircle, Search, Shield, ShieldCheck, Lock } from "lucide-react";
+import {
+  AlertCircle,
+  Search,
+  Shield,
+  ShieldCheck,
+  Lock,
+  Plus,
+  ThumbsUp,
+  ThumbsDown,
+  CheckCircle2,
+  Circle,
+  ChevronDown,
+  ChevronUp,
+} from "lucide-react";
+import { toast } from "sonner";
+
+// ─── Types ────────────────────────────────────────────────────────────────────
+
+type JobEntry = {
+  id: number;
+  company: string;
+  title: string;
+  startDate: string;
+  endDate: string;
+  description: string;
+};
+
+type Profile = {
+  id: number;
+  fullName: string;
+  headline: string;
+  linkedinSlug: string;
+  fullUrl: string;
+};
+
+// ─── Comment card ─────────────────────────────────────────────────────────────
+
+function CommentCard({
+  comment,
+  isPreview,
+  jobEntryId,
+}: {
+  comment: {
+    id: number;
+    commentText: string;
+    relationshipType: string;
+    commenterCompany: string;
+    verificationStatus: string;
+    accurateVotes: number;
+    exaggeratedVotes: number;
+    isPreview?: boolean;
+  };
+  isPreview: boolean;
+  jobEntryId: number;
+}) {
+  const utils = trpc.useUtils();
+  const voteMut = trpc.bsDetector.voteComment.useMutation({
+    onSuccess: () => utils.bsDetector.getComments.invalidate({ jobEntryId }),
+  });
+
+  const relLabel =
+    comment.relationshipType === "same_company"
+      ? "Worked at same company"
+      : "Worked alongside at different company";
+
+  return (
+    <div className={`border border-gray-200 rounded-lg p-4 bg-white ${isPreview ? "select-none" : ""}`}>
+      <div className="flex items-center gap-2 mb-2">
+        {comment.verificationStatus === "verified" ? (
+          <Badge className="bg-blue-100 text-blue-700 border-blue-200 text-xs gap-1">
+            <ShieldCheck className="w-3 h-3" /> Verified
+          </Badge>
+        ) : (
+          <Badge variant="outline" className="text-gray-400 text-xs gap-1">
+            <Circle className="w-3 h-3" /> Unverified
+          </Badge>
+        )}
+        <span className="text-xs text-gray-400">{relLabel}</span>
+        {comment.commenterCompany && (
+          <span className="text-xs text-gray-400">· {comment.commenterCompany}</span>
+        )}
+      </div>
+      <p className={`text-sm text-gray-700 mb-3 ${isPreview ? "blur-sm" : ""}`}>
+        {comment.commentText}
+      </p>
+      {!isPreview && (
+        <div className="flex items-center gap-3">
+          <button
+            onClick={() => voteMut.mutate({ commentId: comment.id, vote: "accurate" })}
+            className="flex items-center gap-1 text-xs text-gray-400 hover:text-green-600 transition-colors"
+          >
+            <ThumbsUp className="w-3.5 h-3.5" />
+            <span>Accurate ({comment.accurateVotes})</span>
+          </button>
+          <button
+            onClick={() => voteMut.mutate({ commentId: comment.id, vote: "exaggerated" })}
+            className="flex items-center gap-1 text-xs text-gray-400 hover:text-red-500 transition-colors"
+          >
+            <ThumbsDown className="w-3.5 h-3.5" />
+            <span>Exaggerated ({comment.exaggeratedVotes})</span>
+          </button>
+        </div>
+      )}
+    </div>
+  );
+}
+
+// ─── Job entry section ────────────────────────────────────────────────────────
+
+function JobEntrySection({
+  entry,
+  user,
+}: {
+  entry: JobEntry;
+  user: { id: number; name: string | null } | null;
+}) {
+  const [expanded, setExpanded] = useState(false);
+  const [showCommentForm, setShowCommentForm] = useState(false);
+  const [relationship, setRelationship] = useState<"same_company" | "partner_company">("same_company");
+  const [commenterCompany, setCommenterCompany] = useState("");
+  const [commentText, setCommentText] = useState("");
+
+  const utils = trpc.useUtils();
+  const { data: commentsData } = trpc.bsDetector.getComments.useQuery(
+    { jobEntryId: entry.id },
+    { enabled: expanded }
+  );
+  const addCommentMut = trpc.bsDetector.addComment.useMutation({
+    onSuccess: () => {
+      utils.bsDetector.getComments.invalidate({ jobEntryId: entry.id });
+      setShowCommentForm(false);
+      setCommentText("");
+      setCommenterCompany("");
+      toast.success("Comment posted!");
+    },
+    onError: (e) => toast.error(e.message),
+  });
+
+  const comments = commentsData?.comments ?? [];
+  const totalCount = commentsData?.totalCount ?? 0;
+  const isPreview = commentsData?.isPreview ?? false;
+
+  return (
+    <div className="border border-gray-200 rounded-xl bg-white overflow-hidden">
+      <button
+        onClick={() => setExpanded((v) => !v)}
+        className="w-full flex items-center justify-between px-5 py-4 text-left hover:bg-gray-50 transition-colors"
+      >
+        <div>
+          <div className="font-semibold text-gray-900 text-sm">{entry.title}</div>
+          <div className="text-xs text-gray-500 mt-0.5">
+            {entry.company} · {entry.startDate}–{entry.endDate}
+          </div>
+        </div>
+        <div className="flex items-center gap-2">
+          {totalCount > 0 && (
+            <Badge variant="outline" className="text-xs text-gray-500">
+              {totalCount} comment{totalCount !== 1 ? "s" : ""}
+            </Badge>
+          )}
+          {expanded ? (
+            <ChevronUp className="w-4 h-4 text-gray-400" />
+          ) : (
+            <ChevronDown className="w-4 h-4 text-gray-400" />
+          )}
+        </div>
+      </button>
+
+      {expanded && (
+        <div className="px-5 pb-5 border-t border-gray-100">
+          {entry.description && (
+            <p className="text-xs text-gray-400 mt-3 mb-4 italic">{entry.description}</p>
+          )}
+
+          {/* Comments */}
+          <div className="space-y-3 mt-3">
+            {comments.length === 0 && !isPreview && (
+              <p className="text-sm text-gray-400 text-center py-4">
+                No comments yet. Be the first to weigh in.
+              </p>
+            )}
+            {comments.map((c) => (
+              <CommentCard
+                key={c.id}
+                comment={c as typeof c & { accurateVotes: number; exaggeratedVotes: number }}
+                isPreview={isPreview}
+                jobEntryId={entry.id}
+              />
+            ))}
+            {isPreview && totalCount > 1 && (
+              <div className="text-center py-2">
+                <p className="text-sm text-gray-400 mb-2">
+                  +{totalCount - 1} more comment{totalCount - 1 !== 1 ? "s" : ""} hidden
+                </p>
+                <Button
+                  size="sm"
+                  variant="outline"
+                  onClick={() => (window.location.href = getLoginUrl())}
+                >
+                  Sign in to see all
+                </Button>
+              </div>
+            )}
+          </div>
+
+          {/* Add comment */}
+          {user && !showCommentForm && (
+            <Button
+              size="sm"
+              variant="outline"
+              className="mt-4 text-xs"
+              onClick={() => setShowCommentForm(true)}
+            >
+              <Plus className="w-3.5 h-3.5 mr-1" /> Add comment
+            </Button>
+          )}
+
+          {user && showCommentForm && (
+            <div className="mt-4 space-y-3 border border-gray-200 rounded-lg p-4 bg-gray-50">
+              <div>
+                <label className="text-xs font-medium text-gray-600 block mb-1">
+                  Your relationship to this person
+                </label>
+                <div className="flex gap-2">
+                  <button
+                    onClick={() => setRelationship("same_company")}
+                    className={`flex-1 text-xs py-2 px-3 rounded-md border transition-colors ${
+                      relationship === "same_company"
+                        ? "border-blue-500 bg-blue-50 text-blue-700"
+                        : "border-gray-200 bg-white text-gray-600 hover:border-gray-300"
+                    }`}
+                  >
+                    Same company
+                  </button>
+                  <button
+                    onClick={() => setRelationship("partner_company")}
+                    className={`flex-1 text-xs py-2 px-3 rounded-md border transition-colors ${
+                      relationship === "partner_company"
+                        ? "border-blue-500 bg-blue-50 text-blue-700"
+                        : "border-gray-200 bg-white text-gray-600 hover:border-gray-300"
+                    }`}
+                  >
+                    Different company, worked together
+                  </button>
+                </div>
+              </div>
+              <div>
+                <label className="text-xs font-medium text-gray-600 block mb-1">
+                  Your company at the time
+                </label>
+                <Input
+                  value={commenterCompany}
+                  onChange={(e) => setCommenterCompany(e.target.value)}
+                  placeholder="e.g. Acme Corp"
+                  className="text-sm bg-white"
+                />
+              </div>
+              <div>
+                <label className="text-xs font-medium text-gray-600 block mb-1">Your comment</label>
+                <Textarea
+                  value={commentText}
+                  onChange={(e) => setCommentText(e.target.value)}
+                  placeholder="Share what you actually observed about this person's work at this role..."
+                  rows={3}
+                  className="text-sm bg-white resize-none"
+                />
+              </div>
+              <div className="flex gap-2">
+                <Button
+                  size="sm"
+                  onClick={() =>
+                    addCommentMut.mutate({
+                      jobEntryId: entry.id,
+                      relationshipType: relationship,
+                      commenterCompany,
+                      commentText,
+                    })
+                  }
+                  disabled={!commentText.trim() || !commenterCompany.trim() || addCommentMut.isPending}
+                  className="bg-red-600 hover:bg-red-700 text-white text-xs"
+                >
+                  Post comment
+                </Button>
+                <Button
+                  size="sm"
+                  variant="ghost"
+                  className="text-xs"
+                  onClick={() => setShowCommentForm(false)}
+                >
+                  Cancel
+                </Button>
+              </div>
+            </div>
+          )}
+
+          {!user && (
+            <div className="mt-4 text-center">
+              <Button
+                size="sm"
+                variant="outline"
+                onClick={() => (window.location.href = getLoginUrl())}
+                className="text-xs"
+              >
+                Sign in to comment
+              </Button>
+            </div>
+          )}
+        </div>
+      )}
+    </div>
+  );
+}
+
+// ─── Add job entry form ───────────────────────────────────────────────────────
+
+function AddJobEntryForm({
+  profileId,
+  onAdded,
+}: {
+  profileId: number;
+  onAdded: () => void;
+}) {
+  const [company, setCompany] = useState("");
+  const [title, setTitle] = useState("");
+  const [startDate, setStartDate] = useState("");
+  const [endDate, setEndDate] = useState("");
+  const [description, setDescription] = useState("");
+  const utils = trpc.useUtils();
+
+  const addEntryMut = trpc.bsDetector.addJobEntry.useMutation({
+    onSuccess: () => {
+      utils.bsDetector.findProfile.invalidate();
+      toast.success("Job entry added!");
+      onAdded();
+    },
+    onError: (e) => toast.error(e.message),
+  });
+
+  return (
+    <div className="border border-dashed border-gray-300 rounded-xl p-5 bg-white space-y-3">
+      <h3 className="text-sm font-semibold text-gray-700">Add a job entry</h3>
+      <div className="grid grid-cols-2 gap-3">
+        <div>
+          <label className="text-xs text-gray-500 block mb-1">Company</label>
+          <Input value={company} onChange={(e) => setCompany(e.target.value)} placeholder="Acme Corp" className="text-sm" />
+        </div>
+        <div>
+          <label className="text-xs text-gray-500 block mb-1">Title</label>
+          <Input value={title} onChange={(e) => setTitle(e.target.value)} placeholder="Senior Manager" className="text-sm" />
+        </div>
+        <div>
+          <label className="text-xs text-gray-500 block mb-1">Start date</label>
+          <Input value={startDate} onChange={(e) => setStartDate(e.target.value)} placeholder="Jan 2020" className="text-sm" />
+        </div>
+        <div>
+          <label className="text-xs text-gray-500 block mb-1">End date</label>
+          <Input value={endDate} onChange={(e) => setEndDate(e.target.value)} placeholder="Present" className="text-sm" />
+        </div>
+      </div>
+      <div>
+        <label className="text-xs text-gray-500 block mb-1">Description (optional)</label>
+        <Textarea
+          value={description}
+          onChange={(e) => setDescription(e.target.value)}
+          placeholder="What does their LinkedIn say about this role?"
+          rows={2}
+          className="text-sm resize-none"
+        />
+      </div>
+      <Button
+        size="sm"
+        onClick={() =>
+          addEntryMut.mutate({ profileId, company, title, startDate, endDate: endDate || "Present", description })
+        }
+        disabled={!company.trim() || !title.trim() || !startDate.trim() || addEntryMut.isPending}
+        className="bg-red-600 hover:bg-red-700 text-white text-xs"
+      >
+        Add entry
+      </Button>
+    </div>
+  );
+}
+
+// ─── Main page ────────────────────────────────────────────────────────────────
 
 export default function BsDetector() {
   const [inputUrl, setInputUrl] = useState("");
   const [searchUrl, setSearchUrl] = useState<string | null>(null);
+  const [showCreateForm, setShowCreateForm] = useState(false);
+  const [showAddEntry, setShowAddEntry] = useState(false);
+  const [newName, setNewName] = useState("");
+  const [newHeadline, setNewHeadline] = useState("");
   const { user } = useAuth();
-  const [, navigate] = useLocation();
 
-  const {
-    data,
-    isLoading,
-    error,
-  } = trpc.bsDetector.getProfile.useQuery(
+  const { data, isLoading, error, refetch } = trpc.bsDetector.findProfile.useQuery(
     { linkedinUrl: searchUrl! },
-    { enabled: !!searchUrl && !!user }
+    { enabled: !!searchUrl }
   );
+
+  const createProfileMut = trpc.bsDetector.createProfile.useMutation({
+    onSuccess: (result) => {
+      setShowCreateForm(false);
+      refetch();
+      toast.success(`Profile for ${result.profile.fullName} created!`);
+    },
+    onError: (e) => toast.error(e.message),
+  });
 
   function handleSearch(e: React.FormEvent) {
     e.preventDefault();
-    if (!user) return;
     const trimmed = inputUrl.trim();
     if (!trimmed) return;
     setSearchUrl(trimmed);
+    setShowCreateForm(false);
+    setShowAddEntry(false);
   }
+
+  const profile = data?.profile as Profile | null | undefined;
+  const jobEntries = (data?.jobEntries ?? []) as JobEntry[];
 
   return (
     <div className="min-h-screen bg-gray-50">
@@ -50,549 +445,243 @@ export default function BsDetector() {
         </div>
       </div>
 
-      {/* Search */}
-      <div className="max-w-3xl mx-auto px-4 py-10">
-        {!user ? (
-          <Card className="border-2 border-dashed border-gray-200 bg-white">
-            <CardContent className="py-12 text-center">
-              <Lock className="w-10 h-10 text-gray-300 mx-auto mb-4" />
-              <h2 className="text-xl font-semibold text-gray-700 mb-2">Sign in to use BS Detector</h2>
-              <p className="text-gray-400 mb-6 text-sm max-w-sm mx-auto">
-                You need a Google account to search profiles and leave comments. This keeps the community accountable.
-              </p>
-              <Button
-                onClick={() => window.location.href = getLoginUrl()}
-                className="bg-[#0A66C2] hover:bg-[#004182] text-white"
-              >
-                Sign in with Google
-              </Button>
-            </CardContent>
-          </Card>
-        ) : (
-          <form onSubmit={handleSearch} className="flex gap-2 mb-8">
-            <Input
-              value={inputUrl}
-              onChange={(e) => setInputUrl(e.target.value)}
-              placeholder="Paste a LinkedIn profile URL — e.g. https://linkedin.com/in/username"
-              className="flex-1 bg-white border-gray-300 text-sm"
-            />
-            <Button
-              type="submit"
-              disabled={isLoading || !inputUrl.trim()}
-              className="bg-[#0A66C2] hover:bg-[#004182] text-white px-6"
-            >
-              {isLoading ? (
-                <span className="flex items-center gap-2">
-                  <span className="w-4 h-4 border-2 border-white border-t-transparent rounded-full animate-spin" />
-                  Searching…
-                </span>
-              ) : (
-                <span className="flex items-center gap-2">
-                  <Search className="w-4 h-4" />
-                  Search
-                </span>
-              )}
-            </Button>
-          </form>
+      <div className="max-w-3xl mx-auto px-4 py-10 space-y-8">
+
+        {/* How it works */}
+        <div className="bg-red-50 border border-red-200 rounded-2xl p-6">
+          <h2 className="text-sm font-bold text-red-700 uppercase tracking-wide mb-4">How it works</h2>
+          <div className="space-y-3">
+            {[
+              {
+                step: "1",
+                title: "Search a LinkedIn profile",
+                desc: "Paste someone's LinkedIn URL to see if they've been reviewed. Anyone can view existing profiles.",
+              },
+              {
+                step: "2",
+                title: "Sign in with Google to participate",
+                desc: "No anonymous accounts. You must sign in with Google to create profiles, add job entries, or leave comments.",
+              },
+              {
+                step: "3",
+                title: "Add their job entries from LinkedIn",
+                desc: "Copy the job title, company, and dates directly from their LinkedIn profile and add them here.",
+              },
+              {
+                step: "4",
+                title: "Leave a comment on a specific role",
+                desc: "Tell us if you worked at the same company or alongside them at a different one. Your identity is kept private — only your initials are shown.",
+              },
+              {
+                step: "5",
+                title: "Vote on other comments",
+                desc: "Mark comments as Accurate or Exaggerated. The community builds a credibility score over time.",
+              },
+            ].map((item) => (
+              <div key={item.step} className="flex gap-3">
+                <div className="flex-shrink-0 w-6 h-6 rounded-full bg-red-600 text-white text-xs font-bold flex items-center justify-center mt-0.5">
+                  {item.step}
+                </div>
+                <div>
+                  <div className="text-sm font-semibold text-red-800">{item.title}</div>
+                  <div className="text-xs text-red-600 mt-0.5">{item.desc}</div>
+                </div>
+              </div>
+            ))}
+          </div>
+        </div>
+
+        {/* Search bar */}
+        <form onSubmit={handleSearch} className="flex gap-2">
+          <Input
+            value={inputUrl}
+            onChange={(e) => setInputUrl(e.target.value)}
+            placeholder="Paste a LinkedIn profile URL — e.g. https://linkedin.com/in/username"
+            className="flex-1 bg-white border-gray-300 text-sm"
+          />
+          <Button
+            type="submit"
+            disabled={isLoading}
+            className="bg-red-600 hover:bg-red-700 text-white"
+          >
+            <Search className="w-4 h-4 mr-1.5" />
+            {isLoading ? "Searching…" : "Search"}
+          </Button>
+        </form>
+
+        {/* Error */}
+        {error && (
+          <div className="flex items-center gap-2 text-red-600 text-sm bg-red-50 border border-red-200 rounded-lg px-4 py-3">
+            <AlertCircle className="w-4 h-4 flex-shrink-0" />
+            {error.message}
+          </div>
         )}
 
-        {/* Error state */}
-        {error && (
-          <Card className="border-red-200 bg-red-50 mb-6">
-            <CardContent className="py-4 flex items-start gap-3">
-              <AlertCircle className="w-5 h-5 text-red-500 mt-0.5 shrink-0" />
+        {/* No profile found — offer to create */}
+        {searchUrl && data && !profile && !showCreateForm && (
+          <Card className="border-dashed border-2 border-gray-200">
+            <CardContent className="py-10 text-center">
+              <Shield className="w-10 h-10 text-gray-300 mx-auto mb-3" />
+              <h3 className="text-lg font-semibold text-gray-700 mb-1">No profile found</h3>
+              <p className="text-sm text-gray-400 mb-5 max-w-sm mx-auto">
+                This LinkedIn profile hasn't been added yet. If you've worked with this person, you can create it.
+              </p>
+              {user ? (
+                <Button
+                  onClick={() => setShowCreateForm(true)}
+                  className="bg-red-600 hover:bg-red-700 text-white"
+                >
+                  <Plus className="w-4 h-4 mr-1.5" /> Create profile
+                </Button>
+              ) : (
+                <Button
+                  onClick={() => (window.location.href = getLoginUrl())}
+                  className="bg-[#0A66C2] hover:bg-[#004182] text-white"
+                >
+                  Sign in with Google to create profile
+                </Button>
+              )}
+            </CardContent>
+          </Card>
+        )}
+
+        {/* Create profile form */}
+        {showCreateForm && searchUrl && (
+          <Card>
+            <CardHeader>
+              <CardTitle className="text-base">Create profile</CardTitle>
+            </CardHeader>
+            <CardContent className="space-y-3">
+              <p className="text-xs text-gray-500">
+                Enter the person's name and headline as shown on their LinkedIn profile.
+              </p>
               <div>
-                <p className="text-sm font-medium text-red-700">Could not load profile</p>
-                <p className="text-xs text-red-500 mt-1">{error.message}</p>
+                <label className="text-xs font-medium text-gray-600 block mb-1">Full name</label>
+                <Input
+                  value={newName}
+                  onChange={(e) => setNewName(e.target.value)}
+                  placeholder="e.g. John Smith"
+                  className="text-sm"
+                />
+              </div>
+              <div>
+                <label className="text-xs font-medium text-gray-600 block mb-1">
+                  Headline (optional)
+                </label>
+                <Input
+                  value={newHeadline}
+                  onChange={(e) => setNewHeadline(e.target.value)}
+                  placeholder="e.g. Senior Manager at Acme Corp"
+                  className="text-sm"
+                />
+              </div>
+              <div className="flex gap-2">
+                <Button
+                  onClick={() =>
+                    createProfileMut.mutate({
+                      linkedinUrl: searchUrl,
+                      fullName: newName,
+                      headline: newHeadline,
+                    })
+                  }
+                  disabled={!newName.trim() || createProfileMut.isPending}
+                  className="bg-red-600 hover:bg-red-700 text-white text-sm"
+                >
+                  {createProfileMut.isPending ? "Creating…" : "Create profile"}
+                </Button>
+                <Button
+                  variant="ghost"
+                  className="text-sm"
+                  onClick={() => setShowCreateForm(false)}
+                >
+                  Cancel
+                </Button>
               </div>
             </CardContent>
           </Card>
         )}
 
-        {/* Loading skeleton */}
-        {isLoading && (
-          <div className="space-y-4 animate-pulse">
-            <div className="h-24 bg-gray-200 rounded-xl" />
-            <div className="h-40 bg-gray-200 rounded-xl" />
-            <div className="h-40 bg-gray-200 rounded-xl" />
-          </div>
-        )}
-
-        {/* Profile result */}
-        {data && !isLoading && (
-          <ProfileView
-            profile={data.profile}
-            jobEntries={data.jobEntries}
-            commentCount={data.commentCount}
-            fromCache={data.fromCache}
-          />
-        )}
-
-        {/* Empty state — no search yet */}
-        {!searchUrl && user && (
-          <div className="text-center py-16 text-gray-400">
-            <Shield className="w-12 h-12 mx-auto mb-4 text-gray-200" />
-            <p className="text-sm">Paste a LinkedIn URL above to get started.</p>
-            <p className="text-xs mt-1">We'll pull their work history and show you what coworkers are saying.</p>
-          </div>
-        )}
-      </div>
-    </div>
-  );
-}
-
-// ── Profile View ──────────────────────────────────────────────────────────────
-
-interface ProfileViewProps {
-  profile: {
-    id: number;
-    fullName: string | null;
-    headline: string | null;
-    profilePhotoUrl: string | null;
-    scrapedAt: Date;
-  };
-  jobEntries: Array<{
-    id: number;
-    company: string;
-    title: string | null;
-    startDate: string | null;
-    endDate: string | null;
-    description: string | null;
-  }>;
-  commentCount: number;
-  fromCache: boolean;
-}
-
-function ProfileView({ profile, jobEntries, commentCount, fromCache }: ProfileViewProps) {
-  const [, navigate] = useLocation();
-
-  return (
-    <div className="space-y-4">
-      {/* Profile header */}
-      <Card className="bg-white border-gray-200">
-        <CardContent className="py-5 flex items-start gap-4">
-          {profile.profilePhotoUrl ? (
-            <img
-              src={profile.profilePhotoUrl}
-              alt={profile.fullName ?? "Profile"}
-              className="w-16 h-16 rounded-full object-cover border border-gray-200 shrink-0"
-            />
-          ) : (
-            <div className="w-16 h-16 rounded-full bg-gray-100 flex items-center justify-center shrink-0">
-              <span className="text-2xl font-bold text-gray-400">
-                {(profile.fullName ?? "?")[0]}
-              </span>
+        {/* Profile found */}
+        {profile && (
+          <div className="space-y-5">
+            {/* Profile header */}
+            <div className="bg-white border border-gray-200 rounded-2xl p-5">
+              <div className="flex items-start gap-4">
+                <div className="w-12 h-12 rounded-full bg-gray-200 flex items-center justify-center text-gray-500 font-bold text-lg flex-shrink-0">
+                  {profile.fullName.charAt(0).toUpperCase()}
+                </div>
+                <div className="flex-1 min-w-0">
+                  <h2 className="text-lg font-bold text-gray-900">{profile.fullName}</h2>
+                  {profile.headline && (
+                    <p className="text-sm text-gray-500 mt-0.5">{profile.headline}</p>
+                  )}
+                  <a
+                    href={profile.fullUrl}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="text-xs text-blue-500 hover:underline mt-1 block"
+                  >
+                    linkedin.com/in/{profile.linkedinSlug}
+                  </a>
+                </div>
+              </div>
             </div>
-          )}
-          <div className="flex-1 min-w-0">
-            <h2 className="text-xl font-bold text-gray-900 truncate">
-              {profile.fullName ?? "Unknown"}
-            </h2>
-            <p className="text-sm text-gray-500 mt-0.5 line-clamp-2">
-              {profile.headline ?? "No headline"}
-            </p>
-            <div className="flex items-center gap-3 mt-2">
-              <Badge variant="outline" className="text-xs text-gray-400 border-gray-200">
-                {jobEntries.length} job{jobEntries.length !== 1 ? "s" : ""} found
-              </Badge>
-              <Badge variant="outline" className="text-xs text-gray-400 border-gray-200">
-                {commentCount} comment{commentCount !== 1 ? "s" : ""}
-              </Badge>
-              {fromCache && (
-                <span className="text-xs text-gray-300">cached</span>
+
+            {/* Job entries */}
+            <div className="space-y-3">
+              <div className="flex items-center justify-between">
+                <h3 className="text-sm font-semibold text-gray-700">Work experience</h3>
+                {user && (
+                  <Button
+                    size="sm"
+                    variant="outline"
+                    className="text-xs"
+                    onClick={() => setShowAddEntry((v) => !v)}
+                  >
+                    <Plus className="w-3.5 h-3.5 mr-1" />
+                    Add job entry
+                  </Button>
+                )}
+              </div>
+
+              {showAddEntry && (
+                <AddJobEntryForm
+                  profileId={profile.id}
+                  onAdded={() => {
+                    setShowAddEntry(false);
+                    refetch();
+                  }}
+                />
               )}
+
+              {jobEntries.length === 0 && !showAddEntry && (
+                <div className="text-center py-8 text-sm text-gray-400 border border-dashed border-gray-200 rounded-xl">
+                  No job entries yet.{" "}
+                  {user ? (
+                    <button
+                      className="text-red-500 hover:underline"
+                      onClick={() => setShowAddEntry(true)}
+                    >
+                      Add one from their LinkedIn profile.
+                    </button>
+                  ) : (
+                    <button
+                      className="text-blue-500 hover:underline"
+                      onClick={() => (window.location.href = getLoginUrl())}
+                    >
+                      Sign in to add job entries.
+                    </button>
+                  )}
+                </div>
+              )}
+
+              {jobEntries.map((entry) => (
+                <JobEntrySection key={entry.id} entry={entry} user={user} />
+              ))}
             </div>
           </div>
-        </CardContent>
-      </Card>
-
-      {/* Job entries */}
-      {jobEntries.length === 0 ? (
-        <Card className="bg-white border-gray-200">
-          <CardContent className="py-8 text-center">
-            <p className="text-sm text-gray-400">
-              No work experience found. LinkedIn may have blocked the scrape, or this profile has limited public visibility.
-            </p>
-          </CardContent>
-        </Card>
-      ) : (
-        jobEntries.map((entry) => (
-          <JobEntryCard
-            key={entry.id}
-            entry={entry}
-          />
-        ))
-      )}
-    </div>
-  );
-}
-
-// ── Job Entry Card ────────────────────────────────────────────────────────────
-
-interface JobEntryCardProps {
-  entry: {
-    id: number;
-    company: string;
-    title: string | null;
-    startDate: string | null;
-    endDate: string | null;
-    description: string | null;
-  };
-}
-
-function JobEntryCard({ entry }: JobEntryCardProps) {
-  const [showComments, setShowComments] = useState(false);
-  const { user } = useAuth();
-
-  const { data: commentsData } = trpc.bsDetector.getComments.useQuery(
-    { jobEntryId: entry.id },
-    { enabled: showComments }
-  );
-
-  const totalComments = commentsData?.totalCount ?? 0;
-
-  return (
-    <Card className="bg-white border-gray-200">
-      <CardContent className="py-5">
-        {/* Job info */}
-        <div className="flex items-start justify-between gap-4">
-          <div className="flex-1 min-w-0">
-            <div className="flex items-center gap-2">
-              <h3 className="font-semibold text-gray-900 text-sm">
-                {entry.title ?? "Unknown Role"}
-              </h3>
-            </div>
-            <p className="text-sm text-[#0A66C2] font-medium mt-0.5">{entry.company}</p>
-            <p className="text-xs text-gray-400 mt-0.5">
-              {entry.startDate ?? "?"} – {entry.endDate ?? "Present"}
-            </p>
-            {entry.description && (
-              <p className="text-xs text-gray-500 mt-2 line-clamp-2">{entry.description}</p>
-            )}
-          </div>
-        </div>
-
-        {/* Comments toggle */}
-        <div className="mt-4 pt-4 border-t border-gray-100">
-          <button
-            onClick={() => setShowComments(!showComments)}
-            className="text-xs text-gray-500 hover:text-gray-700 flex items-center gap-1.5 transition-colors"
-          >
-            <ShieldCheck className="w-3.5 h-3.5" />
-            {showComments
-              ? "Hide comments"
-              : totalComments > 0
-              ? `See ${totalComments} comment${totalComments !== 1 ? "s" : ""}`
-              : "See coworker comments"}
-          </button>
-
-          {showComments && (
-            <CommentsSection
-              jobEntryId={entry.id}
-              entry={entry}
-              commentsData={commentsData}
-            />
-          )}
-        </div>
-      </CardContent>
-    </Card>
-  );
-}
-
-// ── Comments Section ──────────────────────────────────────────────────────────
-
-interface CommentsSectionProps {
-  jobEntryId: number;
-  entry: {
-    company: string;
-    startDate: string | null;
-    endDate: string | null;
-  };
-  commentsData: {
-    comments: Array<{
-      id: number;
-      commentText: string;
-      relationshipType: string;
-      commenterCompany: string;
-      verificationStatus: string;
-      createdAt: Date;
-      accurateVotes?: number;
-      exaggeratedVotes?: number;
-      isPreview?: boolean;
-    }>;
-    totalCount: number;
-    isPreview: boolean;
-  } | undefined;
-}
-
-function CommentsSection({ jobEntryId, entry, commentsData }: CommentsSectionProps) {
-  const { user } = useAuth();
-  const [showAddForm, setShowAddForm] = useState(false);
-  const utils = trpc.useUtils();
-
-  const addComment = trpc.bsDetector.addComment.useMutation({
-    onSuccess: () => {
-      utils.bsDetector.getComments.invalidate({ jobEntryId });
-      setShowAddForm(false);
-    },
-  });
-
-  const voteComment = trpc.bsDetector.voteComment.useMutation({
-    onSuccess: () => {
-      utils.bsDetector.getComments.invalidate({ jobEntryId });
-    },
-  });
-
-  const comments = commentsData?.comments ?? [];
-  const isPreview = commentsData?.isPreview ?? false;
-  const totalCount = commentsData?.totalCount ?? 0;
-
-  return (
-    <div className="mt-3 space-y-3">
-      {/* Comments list */}
-      {comments.length === 0 && !isPreview && (
-        <p className="text-xs text-gray-400 py-2">
-          No comments yet. Be the first to share your experience.
-        </p>
-      )}
-
-      {comments.map((comment) => (
-        <CommentCard
-          key={comment.id}
-          comment={comment}
-          onVote={(vote) =>
-            voteComment.mutate({ commentId: comment.id, vote })
-          }
-          isPreview={comment.isPreview ?? false}
-        />
-      ))}
-
-      {/* Blurred preview CTA for logged-out users */}
-      {isPreview && totalCount > 1 && (
-        <div className="relative">
-          <div className="blur-sm pointer-events-none select-none bg-gray-50 rounded-lg p-3 border border-gray-100">
-            <p className="text-xs text-gray-500">
-              J.S. · Verified coworker · Same company
-            </p>
-            <p className="text-sm text-gray-700 mt-1">
-              I worked with this person for two years and can confirm that their title was inflated significantly…
-            </p>
-          </div>
-          <div className="absolute inset-0 flex items-center justify-center">
-            <div className="bg-white border border-gray-200 rounded-lg px-4 py-2 shadow-sm text-center">
-              <p className="text-xs font-medium text-gray-700 mb-1">
-                {totalCount - 1} more comment{totalCount - 1 !== 1 ? "s" : ""} hidden
-              </p>
-              <a
-                href={getLoginUrl()}
-                className="text-xs text-[#0A66C2] hover:underline font-medium"
-              >
-                Sign in to see all →
-              </a>
-            </div>
-          </div>
-        </div>
-      )}
-
-      {/* Add comment button / form */}
-      {user && !showAddForm && (
-        <button
-          onClick={() => setShowAddForm(true)}
-          className="text-xs text-[#0A66C2] hover:underline mt-1"
-        >
-          + Add your experience
-        </button>
-      )}
-
-      {user && showAddForm && (
-        <AddCommentForm
-          jobEntryId={jobEntryId}
-          entry={entry}
-          onSubmit={(data) => addComment.mutate({ jobEntryId, ...data })}
-          onCancel={() => setShowAddForm(false)}
-          isSubmitting={addComment.isPending}
-        />
-      )}
-
-      {!user && (
-        <a
-          href={getLoginUrl()}
-          className="text-xs text-[#0A66C2] hover:underline block mt-1"
-        >
-          Sign in to leave a comment →
-        </a>
-      )}
-    </div>
-  );
-}
-
-// ── Comment Card ──────────────────────────────────────────────────────────────
-
-function CommentCard({
-  comment,
-  onVote,
-  isPreview,
-}: {
-  comment: {
-    id: number;
-    commentText: string;
-    relationshipType: string;
-    commenterCompany: string;
-    verificationStatus: string;
-    createdAt: Date;
-    accurateVotes?: number;
-    exaggeratedVotes?: number;
-  };
-  onVote: (vote: "accurate" | "exaggerated") => void;
-  isPreview: boolean;
-}) {
-  const relationshipLabel =
-    comment.relationshipType === "same_company"
-      ? "Same company"
-      : "Worked alongside";
-
-  const isVerified = comment.verificationStatus === "verified";
-  const accurate = comment.accurateVotes ?? 0;
-  const exaggerated = comment.exaggeratedVotes ?? 0;
-
-  return (
-    <div className={`bg-gray-50 rounded-lg p-3 border border-gray-100 ${isPreview ? "blur-sm" : ""}`}>
-      <div className="flex items-center gap-2 mb-1.5">
-        <div className="w-6 h-6 rounded-full bg-gray-200 flex items-center justify-center">
-          <span className="text-xs font-bold text-gray-500">?</span>
-        </div>
-        <span className="text-xs text-gray-500 font-medium">Anonymous</span>
-        {isVerified ? (
-          <Badge className="text-[10px] bg-blue-50 text-blue-600 border-blue-200 px-1.5 py-0 h-4">
-            ✓ Verified
-          </Badge>
-        ) : (
-          <Badge variant="outline" className="text-[10px] text-gray-400 border-gray-200 px-1.5 py-0 h-4">
-            Unverified
-          </Badge>
         )}
-        <span className="text-[10px] text-gray-300 ml-auto">
-          {relationshipLabel} · {comment.commenterCompany}
-        </span>
       </div>
-      <p className="text-sm text-gray-700 leading-relaxed">{comment.commentText}</p>
-
-      {/* Votes */}
-      {!isPreview && (
-        <div className="flex items-center gap-3 mt-2">
-          <button
-            onClick={() => onVote("accurate")}
-            className="text-[11px] text-gray-400 hover:text-green-600 transition-colors flex items-center gap-1"
-          >
-            👍 Accurate {accurate > 0 && <span className="font-medium text-green-600">{accurate}</span>}
-          </button>
-          <button
-            onClick={() => onVote("exaggerated")}
-            className="text-[11px] text-gray-400 hover:text-red-500 transition-colors flex items-center gap-1"
-          >
-            👎 Exaggerated {exaggerated > 0 && <span className="font-medium text-red-500">{exaggerated}</span>}
-          </button>
-        </div>
-      )}
     </div>
-  );
-}
-
-// ── Add Comment Form ──────────────────────────────────────────────────────────
-
-function AddCommentForm({
-  jobEntryId,
-  entry,
-  onSubmit,
-  onCancel,
-  isSubmitting,
-}: {
-  jobEntryId: number;
-  entry: { company: string; startDate: string | null; endDate: string | null };
-  onSubmit: (data: {
-    relationshipType: "same_company" | "partner_company";
-    commenterCompany: string;
-    overlapStart?: string;
-    overlapEnd?: string;
-    commentText: string;
-  }) => void;
-  onCancel: () => void;
-  isSubmitting: boolean;
-}) {
-  const [relationshipType, setRelationshipType] = useState<"same_company" | "partner_company">("same_company");
-  const [commenterCompany, setCommenterCompany] = useState(entry.company);
-  const [commentText, setCommentText] = useState("");
-
-  function handleSubmit(e: React.FormEvent) {
-    e.preventDefault();
-    if (!commentText.trim() || !commenterCompany.trim()) return;
-    onSubmit({ relationshipType, commenterCompany, commentText });
-  }
-
-  return (
-    <form onSubmit={handleSubmit} className="bg-blue-50 border border-blue-100 rounded-lg p-4 space-y-3 mt-2">
-      <p className="text-xs font-semibold text-gray-700">Share your experience</p>
-
-      {/* Relationship type */}
-      <div className="flex gap-2">
-        <button
-          type="button"
-          onClick={() => setRelationshipType("same_company")}
-          className={`text-xs px-3 py-1.5 rounded-full border transition-colors ${
-            relationshipType === "same_company"
-              ? "bg-[#0A66C2] text-white border-[#0A66C2]"
-              : "bg-white text-gray-600 border-gray-200 hover:border-gray-300"
-          }`}
-        >
-          I worked at {entry.company}
-        </button>
-        <button
-          type="button"
-          onClick={() => setRelationshipType("partner_company")}
-          className={`text-xs px-3 py-1.5 rounded-full border transition-colors ${
-            relationshipType === "partner_company"
-              ? "bg-[#0A66C2] text-white border-[#0A66C2]"
-              : "bg-white text-gray-600 border-gray-200 hover:border-gray-300"
-          }`}
-        >
-          I worked alongside them (different company)
-        </button>
-      </div>
-
-      {/* Company field */}
-      {relationshipType === "partner_company" && (
-        <Input
-          value={commenterCompany}
-          onChange={(e) => setCommenterCompany(e.target.value)}
-          placeholder="Your company name"
-          className="text-xs bg-white border-gray-200"
-        />
-      )}
-
-      {/* Comment text */}
-      <textarea
-        value={commentText}
-        onChange={(e) => setCommentText(e.target.value)}
-        placeholder="Share what you observed about their work at this role. Be specific and honest."
-        rows={3}
-        className="w-full text-sm bg-white border border-gray-200 rounded-md px-3 py-2 resize-none focus:outline-none focus:ring-2 focus:ring-blue-300"
-        maxLength={2000}
-      />
-      <p className="text-[10px] text-gray-400">{commentText.length}/2000 · Your name will not be shown publicly</p>
-
-      <div className="flex gap-2 justify-end">
-        <Button type="button" variant="ghost" size="sm" onClick={onCancel} className="text-xs">
-          Cancel
-        </Button>
-        <Button
-          type="submit"
-          size="sm"
-          disabled={isSubmitting || commentText.trim().length < 10}
-          className="text-xs bg-[#0A66C2] hover:bg-[#004182] text-white"
-        >
-          {isSubmitting ? "Posting…" : "Post comment"}
-        </Button>
-      </div>
-    </form>
   );
 }
