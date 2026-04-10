@@ -211,3 +211,9 @@
 ## Round 19: How It Works Redesign
 
 - [x] Redesign BS Detector "How it works" section: alternating left/right bubbles with icons, professional styling
+
+## Round 20: Compact How It Works + Auto-Scrape
+
+- [x] Compact How It Works to horizontal left-to-right step row (less vertical space)
+- [ ] Wire in RapidAPI key (Fresh LinkedIn Profile Data) for auto-scraping work experience
+- [ ] Add auto-populate button on BS Detector profile view
