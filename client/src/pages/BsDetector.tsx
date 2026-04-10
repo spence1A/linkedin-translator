@@ -153,37 +153,69 @@ function JobEntrySection({
   const totalCount = commentsData?.totalCount ?? 0;
   const isPreview = commentsData?.isPreview ?? false;
 
+  // Format description: split on " - " or " · " or newlines into paragraphs
+  const descParagraphs = entry.description
+    ? entry.description
+        .split(/\n+/)
+        .flatMap((line) => line.split(/ - (?=[A-Z])/)) // split on " - " before capital
+        .map((s) => s.trim())
+        .filter(Boolean)
+    : [];
+
+  // Company initials for logo placeholder
+  const companyInitials = entry.company
+    .split(/\s+/)
+    .slice(0, 2)
+    .map((w) => w[0]?.toUpperCase() ?? "")
+    .join("");
+
   return (
     <div className="border border-gray-200 rounded-xl bg-white overflow-hidden">
-      <button
-        onClick={() => setExpanded((v) => !v)}
-        className="w-full flex items-center justify-between px-5 py-4 text-left hover:bg-gray-50 transition-colors"
-      >
-        <div>
-          <div className="font-semibold text-gray-900 text-sm">{entry.title}</div>
-          <div className="text-xs text-gray-500 mt-0.5">
-            {entry.company} · {entry.startDate}–{entry.endDate}
+      {/* LinkedIn-style header row */}
+      <div className="px-5 pt-5 pb-4">
+        <div className="flex items-start gap-3">
+          {/* Company logo placeholder */}
+          <div className="w-12 h-12 rounded-md bg-gray-100 border border-gray-200 flex items-center justify-center text-gray-500 font-semibold text-sm flex-shrink-0">
+            {companyInitials}
+          </div>
+          <div className="flex-1 min-w-0">
+            <div className="font-semibold text-gray-900 text-[15px] leading-snug">{entry.title}</div>
+            <div className="text-sm text-gray-700 mt-0.5">{entry.company}</div>
+            <div className="text-xs text-gray-500 mt-0.5">{entry.startDate} – {entry.endDate}</div>
+          </div>
+          <div className="flex items-center gap-2 flex-shrink-0">
+            {totalCount > 0 && (
+              <Badge variant="outline" className="text-xs text-gray-500">
+                {totalCount} comment{totalCount !== 1 ? "s" : ""}
+              </Badge>
+            )}
+            <button
+              onClick={() => setExpanded((v) => !v)}
+              className="p-1 rounded hover:bg-gray-100 transition-colors"
+            >
+              {expanded ? (
+                <ChevronUp className="w-4 h-4 text-gray-400" />
+              ) : (
+                <ChevronDown className="w-4 h-4 text-gray-400" />
+              )}
+            </button>
           </div>
         </div>
-        <div className="flex items-center gap-2">
-          {totalCount > 0 && (
-            <Badge variant="outline" className="text-xs text-gray-500">
-              {totalCount} comment{totalCount !== 1 ? "s" : ""}
-            </Badge>
-          )}
-          {expanded ? (
-            <ChevronUp className="w-4 h-4 text-gray-400" />
-          ) : (
-            <ChevronDown className="w-4 h-4 text-gray-400" />
-          )}
-        </div>
-      </button>
+
+        {/* Description always visible, LinkedIn-style paragraphs */}
+        {descParagraphs.length > 0 && (
+          <div className="mt-3 ml-15 space-y-2">
+            {descParagraphs.map((para, i) => (
+              <p key={i} className="text-sm text-gray-700 leading-relaxed">
+                {para}
+              </p>
+            ))}
+          </div>
+        )}
+      </div>
 
       {expanded && (
         <div className="px-5 pb-5 border-t border-gray-100">
-          {entry.description && (
-            <p className="text-xs text-gray-400 mt-3 mb-4 italic">{entry.description}</p>
-          )}
 
           {/* Comments */}
           <div className="space-y-3 mt-3">
@@ -633,33 +665,35 @@ export default function BsDetector() {
         {/* Profile found */}
         {profile && (
           <div className="space-y-5">
-            {/* Profile header */}
-            <div className="bg-white border border-gray-200 rounded-2xl p-5">
-              <div className="flex items-start gap-4">
-                <div className="w-12 h-12 rounded-full bg-gray-200 flex items-center justify-center text-gray-500 font-bold text-lg flex-shrink-0">
-                  {profile.fullName.charAt(0).toUpperCase()}
+            {/* Profile header — LinkedIn style */}
+            <div className="bg-white border border-gray-200 rounded-2xl overflow-hidden">
+              {/* Cover banner */}
+              <div className="h-16 bg-gradient-to-r from-[#0A66C2] to-[#004182]" />
+              <div className="px-5 pb-5">
+                <div className="flex items-end gap-4 -mt-8 mb-3">
+                  <div className="w-16 h-16 rounded-full bg-white border-4 border-white shadow flex items-center justify-center text-[#0A66C2] font-bold text-2xl flex-shrink-0">
+                    {profile.fullName.charAt(0).toUpperCase()}
+                  </div>
                 </div>
-                <div className="flex-1 min-w-0">
-                  <h2 className="text-lg font-bold text-gray-900">{profile.fullName}</h2>
-                  {profile.headline && (
-                    <p className="text-sm text-gray-500 mt-0.5">{profile.headline}</p>
-                  )}
-                  <a
-                    href={profile.fullUrl}
-                    target="_blank"
-                    rel="noopener noreferrer"
-                    className="text-xs text-blue-500 hover:underline mt-1 block"
-                  >
-                    linkedin.com/in/{profile.linkedinSlug}
-                  </a>
-                </div>
+                <h2 className="text-xl font-bold text-gray-900 leading-tight">{profile.fullName}</h2>
+                {profile.headline && (
+                  <p className="text-sm text-gray-600 mt-0.5">{profile.headline}</p>
+                )}
+                <a
+                  href={profile.fullUrl}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="text-xs text-[#0A66C2] hover:underline mt-1.5 inline-flex items-center gap-1"
+                >
+                  linkedin.com/in/{profile.linkedinSlug} ↗
+                </a>
               </div>
             </div>
 
             {/* Job entries */}
             <div className="space-y-3">
               <div className="flex items-center justify-between">
-                <h3 className="text-sm font-semibold text-gray-700">Work experience</h3>
+                <h3 className="text-lg font-bold text-gray-900">Experience</h3>
                 {user && (
                   <div className="flex gap-2">
                     <Button

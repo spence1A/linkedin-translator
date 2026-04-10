@@ -229,3 +229,7 @@
 - [x] Add APIFY_API_KEY secret to project
 - [x] Build scrapeLinkedInProfile tRPC procedure using Apify
 - [x] Add "Auto-populate from LinkedIn" button to BS Detector profile view
+
+## Round 23: LinkedIn-style Job Entry Cards
+
+- [x] Redesign JobEntrySection to match LinkedIn experience layout: company logo, bold title, company/dates on separate lines, description as proper paragraphs
