@@ -16,6 +16,8 @@ import {
   getCommentsForJobEntry,
   createComment,
   markCommentVerified,
+  markCommentRejected,
+  getAllCommentsForAdmin,
   upsertVote,
   getCommentCountForProfile,
 } from "../bsDetectorDb";
@@ -137,17 +139,20 @@ export const bsDetectorRouter = router({
     }),
 
   /**
-   * Add a comment on a job entry. Requires login.
+   * Add a comment on a job entry. Requires login (Google OAuth).
+   * commenterLinkedinUrl is required and kept private for admin verification.
    */
   addComment: protectedProcedure
     .input(
       z.object({
         jobEntryId: z.number(),
         relationshipType: z.enum(["same_company", "partner_company"]),
-        commenterCompany: z.string().min(1).max(200),
+        // Only required for partner_company; for same_company we use empty string
+        commenterCompany: z.string().max(200).default(""),
         overlapStart: z.string().optional(),
         overlapEnd: z.string().optional(),
         commentText: z.string().min(10).max(2000),
+        commenterLinkedinUrl: z.string().url("Please enter a valid LinkedIn URL").optional(),
       })
     )
     .mutation(async ({ input, ctx }) => {
@@ -159,8 +164,46 @@ export const bsDetectorRouter = router({
         overlapStart: input.overlapStart,
         overlapEnd: input.overlapEnd,
         commentText: input.commentText,
+        commenterLinkedinUrl: input.commenterLinkedinUrl,
       });
       return { comment };
+    }),
+
+  /**
+   * Admin: get all comments across all profiles for verification.
+   * Owner-only.
+   */
+  adminGetAllComments: protectedProcedure.mutation(async ({ ctx }) => {
+    if (ctx.user.openId !== process.env.OWNER_OPEN_ID) {
+      throw new TRPCError({ code: "FORBIDDEN", message: "Admin only" });
+    }
+    return getAllCommentsForAdmin();
+  }),
+
+  /**
+   * Admin: approve a comment (mark as verified).
+   */
+  adminVerifyComment: protectedProcedure
+    .input(z.object({ commentId: z.number() }))
+    .mutation(async ({ input, ctx }) => {
+      if (ctx.user.openId !== process.env.OWNER_OPEN_ID) {
+        throw new TRPCError({ code: "FORBIDDEN", message: "Admin only" });
+      }
+      await markCommentVerified(input.commentId);
+      return { success: true };
+    }),
+
+  /**
+   * Admin: reject a comment.
+   */
+  adminRejectComment: protectedProcedure
+    .input(z.object({ commentId: z.number() }))
+    .mutation(async ({ input, ctx }) => {
+      if (ctx.user.openId !== process.env.OWNER_OPEN_ID) {
+        throw new TRPCError({ code: "FORBIDDEN", message: "Admin only" });
+      }
+      await markCommentRejected(input.commentId);
+      return { success: true };
     }),
 
   /**

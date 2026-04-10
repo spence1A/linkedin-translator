@@ -1,0 +1,2 @@
+ALTER TABLE `bs_comments` MODIFY COLUMN `verificationStatus` enum('unverified','verified','rejected') NOT NULL DEFAULT 'unverified';--> statement-breakpoint
+ALTER TABLE `bs_comments` ADD `commenterLinkedinUrl` text;

@@ -98,15 +98,17 @@ export const bsComments = mysqlTable("bs_comments", {
   authorUserId: int("authorUserId").notNull(),
   // "same_company" | "partner_company"
   relationshipType: mysqlEnum("relationshipType", ["same_company", "partner_company"]).notNull(),
-  // The company the commenter claims to have worked at
+  // The company the commenter claims to have worked at (only for partner_company)
   commenterCompany: text("commenterCompany").notNull(),
   // Approximate overlap period the commenter claims
   overlapStart: varchar("overlapStart", { length: 20 }),
   overlapEnd: varchar("overlapEnd", { length: 20 }),
   commentText: text("commentText").notNull(),
-  // null = unverified, "verified" = date-overlap confirmed via their LinkedIn
-  verificationStatus: mysqlEnum("verificationStatus", ["unverified", "verified"]).default("unverified").notNull(),
-  // LinkedIn URL they submitted for verification
+  // LinkedIn URL submitted by commenter for admin verification (kept private)
+  commenterLinkedinUrl: text("commenterLinkedinUrl"),
+  // unverified = pending, verified = admin approved, rejected = admin rejected
+  verificationStatus: mysqlEnum("verificationStatus", ["unverified", "verified", "rejected"]).default("unverified").notNull(),
+  // LinkedIn URL they submitted for verification (legacy field)
   verifierLinkedinUrl: text("verifierLinkedinUrl"),
   isHidden: int("isHidden").default(0).notNull(),
   createdAt: timestamp("createdAt").defaultNow().notNull(),

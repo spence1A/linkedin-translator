@@ -238,3 +238,15 @@
 
 - [x] Add 💩 emoji to BS Detector page title and nav link
 - [x] Fix How It Works section: mobile-friendly layout (stack vertically on small screens)
+
+## Round 25: Admin Verification + Comment Flow Fixes
+
+- [ ] Comment form: require Google OAuth — show sign-in prompt if not logged in with Google
+- [ ] Comment form: add "Your LinkedIn URL" field with privacy note ("kept private, used only for verification")
+- [ ] Comment form: only show "Your company at the time" field when relationship = "different company"
+- [ ] DB: add commenter_linkedin_url column to bs_comments table
+- [ ] Admin panel at /admin/bs-detector (owner only): list all comments with commenter name, LinkedIn URL, job entry, comment text, verification status
+- [ ] Admin: approve/reject verification button per comment (marks comment as verified/rejected)
+- [ ] Admin: show all profiles that have been reviewed
+- [ ] Add admin route to App.tsx (owner-only guard)
+- [ ] Voting (accurate/exaggerated) also requires Google login — show sign-in prompt if not logged in

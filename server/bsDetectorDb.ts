@@ -244,6 +244,7 @@ export async function createComment(params: {
   overlapStart?: string;
   overlapEnd?: string;
   commentText: string;
+  commenterLinkedinUrl?: string;
 }): Promise<BsComment> {
   const db = await getDb();
   if (!db) throw new Error("Database not available");
@@ -256,6 +257,7 @@ export async function createComment(params: {
     overlapStart: params.overlapStart,
     overlapEnd: params.overlapEnd,
     commentText: params.commentText,
+    commenterLinkedinUrl: params.commenterLinkedinUrl ?? null,
     verificationStatus: "unverified",
   });
 
@@ -270,15 +272,64 @@ export async function createComment(params: {
 }
 
 export async function markCommentVerified(
-  commentId: number,
-  userId: number
+  commentId: number
 ): Promise<void> {
   const db = await getDb();
   if (!db) return;
   await db
     .update(bsComments)
     .set({ verificationStatus: "verified" })
-    .where(and(eq(bsComments.id, commentId), eq(bsComments.authorUserId, userId)));
+    .where(eq(bsComments.id, commentId));
+}
+
+export async function markCommentRejected(
+  commentId: number
+): Promise<void> {
+  const db = await getDb();
+  if (!db) return;
+  await db
+    .update(bsComments)
+    .set({ verificationStatus: "rejected" })
+    .where(eq(bsComments.id, commentId));
+}
+
+export async function getAllCommentsForAdmin(): Promise<(BsComment & {
+  profileFullName: string | null;
+  profileLinkedinSlug: string;
+  jobEntryTitle: string | null;
+  jobEntryCompany: string;
+  authorName: string | null;
+  authorEmail: string | null;
+})[]> {
+  const db = await getDb();
+  if (!db) return [];
+
+  // Join bs_comments -> job_entries -> linkedin_profiles, and users
+  const rows = await db.execute(`
+    SELECT
+      c.*,
+      p.fullName AS profileFullName,
+      p.linkedinSlug AS profileLinkedinSlug,
+      j.title AS jobEntryTitle,
+      j.company AS jobEntryCompany,
+      u.name AS authorName,
+      u.email AS authorEmail
+    FROM bs_comments c
+    JOIN job_entries j ON j.id = c.jobEntryId
+    JOIN linkedin_profiles p ON p.id = j.profileId
+    JOIN users u ON u.id = c.authorUserId
+    ORDER BY c.createdAt DESC
+  `);
+
+  return ((rows[0] as unknown) as any[]).map((r: any) => ({
+    ...r,
+    profileFullName: r.profileFullName,
+    profileLinkedinSlug: r.profileLinkedinSlug,
+    jobEntryTitle: r.jobEntryTitle,
+    jobEntryCompany: r.jobEntryCompany,
+    authorName: r.authorName,
+    authorEmail: r.authorEmail,
+  }));
 }
 
 export async function upsertVote(

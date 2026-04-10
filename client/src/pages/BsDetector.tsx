@@ -52,6 +52,7 @@ function CommentCard({
   comment,
   isPreview,
   jobEntryId,
+  user,
 }: {
   comment: {
     id: number;
@@ -65,10 +66,12 @@ function CommentCard({
   };
   isPreview: boolean;
   jobEntryId: number;
+  user: { id: number; name: string | null } | null;
 }) {
   const utils = trpc.useUtils();
   const voteMut = trpc.bsDetector.voteComment.useMutation({
     onSuccess: () => utils.bsDetector.getComments.invalidate({ jobEntryId }),
+    onError: (e) => toast.error(e.message),
   });
 
   const relLabel =
@@ -98,20 +101,34 @@ function CommentCard({
       </p>
       {!isPreview && (
         <div className="flex items-center gap-3">
-          <button
-            onClick={() => voteMut.mutate({ commentId: comment.id, vote: "accurate" })}
-            className="flex items-center gap-1 text-xs text-gray-400 hover:text-green-600 transition-colors"
-          >
-            <ThumbsUp className="w-3.5 h-3.5" />
-            <span>Accurate ({comment.accurateVotes})</span>
-          </button>
-          <button
-            onClick={() => voteMut.mutate({ commentId: comment.id, vote: "exaggerated" })}
-            className="flex items-center gap-1 text-xs text-gray-400 hover:text-red-500 transition-colors"
-          >
-            <ThumbsDown className="w-3.5 h-3.5" />
-            <span>Exaggerated ({comment.exaggeratedVotes})</span>
-          </button>
+          {user ? (
+            <>
+              <button
+                onClick={() => voteMut.mutate({ commentId: comment.id, vote: "accurate" })}
+                className="flex items-center gap-1 text-xs text-gray-400 hover:text-green-600 transition-colors"
+                disabled={voteMut.isPending}
+              >
+                <ThumbsUp className="w-3.5 h-3.5" />
+                <span>Accurate ({comment.accurateVotes})</span>
+              </button>
+              <button
+                onClick={() => voteMut.mutate({ commentId: comment.id, vote: "exaggerated" })}
+                className="flex items-center gap-1 text-xs text-gray-400 hover:text-red-500 transition-colors"
+                disabled={voteMut.isPending}
+              >
+                <ThumbsDown className="w-3.5 h-3.5" />
+                <span>Exaggerated ({comment.exaggeratedVotes})</span>
+              </button>
+            </>
+          ) : (
+            <button
+              onClick={() => (window.location.href = getLoginUrl())}
+              className="flex items-center gap-1 text-xs text-gray-400 hover:text-blue-600 transition-colors"
+            >
+              <LogIn className="w-3.5 h-3.5" />
+              <span>Sign in to vote</span>
+            </button>
+          )}
         </div>
       )}
     </div>
@@ -131,6 +148,7 @@ function JobEntrySection({
   const [showCommentForm, setShowCommentForm] = useState(false);
   const [relationship, setRelationship] = useState<"same_company" | "partner_company">("same_company");
   const [commenterCompany, setCommenterCompany] = useState("");
+  const [commenterLinkedinUrl, setCommenterLinkedinUrl] = useState("");
   const [commentText, setCommentText] = useState("");
 
   const utils = trpc.useUtils();
@@ -144,6 +162,7 @@ function JobEntrySection({
       setShowCommentForm(false);
       setCommentText("");
       setCommenterCompany("");
+      setCommenterLinkedinUrl("");
       toast.success("Comment posted!");
     },
     onError: (e) => toast.error(e.message),
@@ -230,6 +249,7 @@ function JobEntrySection({
                 comment={c as typeof c & { accurateVotes: number; exaggeratedVotes: number }}
                 isPreview={isPreview}
                 jobEntryId={entry.id}
+                user={user}
               />
             ))}
             {isPreview && totalCount > 1 && (
@@ -289,14 +309,28 @@ function JobEntrySection({
                   </button>
                 </div>
               </div>
+              {relationship === "partner_company" && (
+                <div>
+                  <label className="text-xs font-medium text-gray-600 block mb-1">
+                    Your company at the time
+                  </label>
+                  <Input
+                    value={commenterCompany}
+                    onChange={(e) => setCommenterCompany(e.target.value)}
+                    placeholder="e.g. Acme Corp"
+                    className="text-sm bg-white"
+                  />
+                </div>
+              )}
               <div>
                 <label className="text-xs font-medium text-gray-600 block mb-1">
-                  Your company at the time
+                  Your LinkedIn URL
+                  <span className="ml-1 text-gray-400 font-normal">(kept private — used only to verify you worked with this person)</span>
                 </label>
                 <Input
-                  value={commenterCompany}
-                  onChange={(e) => setCommenterCompany(e.target.value)}
-                  placeholder="e.g. Acme Corp"
+                  value={commenterLinkedinUrl}
+                  onChange={(e) => setCommenterLinkedinUrl(e.target.value)}
+                  placeholder="https://www.linkedin.com/in/your-name"
                   className="text-sm bg-white"
                 />
               </div>
@@ -317,11 +351,16 @@ function JobEntrySection({
                     addCommentMut.mutate({
                       jobEntryId: entry.id,
                       relationshipType: relationship,
-                      commenterCompany,
+                      commenterCompany: relationship === "partner_company" ? commenterCompany : "",
                       commentText,
+                      commenterLinkedinUrl: commenterLinkedinUrl || undefined,
                     })
                   }
-                  disabled={!commentText.trim() || !commenterCompany.trim() || addCommentMut.isPending}
+                  disabled={
+                    !commentText.trim() ||
+                    (relationship === "partner_company" && !commenterCompany.trim()) ||
+                    addCommentMut.isPending
+                  }
                   className="bg-red-600 hover:bg-red-700 text-white text-xs"
                 >
                   Post comment
