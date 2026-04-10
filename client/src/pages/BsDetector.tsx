@@ -478,7 +478,7 @@ export default function BsDetector() {
       <div className="bg-white border-b border-gray-200 py-12 px-4">
         <div className="max-w-3xl mx-auto text-center">
           <div className="flex items-center justify-center gap-2 mb-4">
-            <Shield className="w-8 h-8 text-red-500" />
+            <span className="text-3xl">💩</span>
             <h1 className="text-3xl font-bold text-gray-900">BS Detector</h1>
           </div>
           <p className="text-gray-500 text-lg mb-2">
@@ -493,46 +493,35 @@ export default function BsDetector() {
       <div className="max-w-3xl mx-auto px-4 py-10 space-y-8">
 
         {/* How it works */}
-        <div className="bg-white border border-gray-200 rounded-2xl px-6 py-5">
+        <div className="bg-white border border-gray-200 rounded-2xl px-4 py-5">
           <h2 className="text-xs font-bold text-gray-400 uppercase tracking-widest mb-4 text-center">How it works</h2>
-          {/* Top row: 3 steps */}
-          <div className="flex justify-center items-center gap-0 mb-2">
+          {/* Single responsive row — wraps to 2 cols on mobile */}
+          <div className="grid grid-cols-1 sm:grid-cols-5 gap-2 sm:gap-0">
             {[
               { icon: <Search className="w-4 h-4" />, title: "Search", desc: "Paste a LinkedIn URL" },
               { icon: <LogIn className="w-4 h-4" />, title: "Sign in", desc: "Google account required" },
               { icon: <Briefcase className="w-4 h-4" />, title: "Add roles", desc: "Copy from their LinkedIn" },
-            ].map((item, i) => (
-              <div key={i} className="flex items-center">
-                <div className="flex items-center gap-2.5 px-3 py-2">
-                  <div className="w-7 h-7 rounded-full bg-red-100 text-red-600 flex items-center justify-center flex-shrink-0">
-                    {item.icon}
-                  </div>
-                  <div>
-                    <div className="text-sm font-semibold text-gray-800 leading-tight">{item.title}</div>
-                    <div className="text-xs text-gray-400 leading-tight">{item.desc}</div>
-                  </div>
-                </div>
-                {i < 2 && <div className="text-gray-300 text-lg font-light select-none px-1">→</div>}
-              </div>
-            ))}
-          </div>
-          {/* Bottom row: 2 steps centered */}
-          <div className="flex justify-center items-center gap-0">
-            {[
               { icon: <MessageSquare className="w-4 h-4" />, title: "Comment", desc: "Share what you witnessed" },
               { icon: <Star className="w-4 h-4" />, title: "Vote", desc: "Accurate or exaggerated" },
             ].map((item, i) => (
-              <div key={i} className="flex items-center">
-                <div className="flex items-center gap-2.5 px-3 py-2">
-                  <div className="w-7 h-7 rounded-full bg-red-100 text-red-600 flex items-center justify-center flex-shrink-0">
+              <div key={i} className="flex sm:flex-col items-center sm:items-center gap-3 sm:gap-1 px-2 py-2 sm:py-0 border-b sm:border-b-0 border-gray-100 last:border-b-0">
+                {/* Arrow between steps on desktop only */}
+                {i > 0 && (
+                  <div className="hidden sm:block absolute" style={{ display: "none" }} />
+                )}
+                <div className="flex sm:flex-col items-center gap-3 sm:gap-2 w-full sm:w-auto">
+                  <div className="w-8 h-8 rounded-full bg-red-100 text-red-600 flex items-center justify-center flex-shrink-0">
                     {item.icon}
                   </div>
-                  <div>
+                  <div className="flex-1 sm:text-center">
                     <div className="text-sm font-semibold text-gray-800 leading-tight">{item.title}</div>
-                    <div className="text-xs text-gray-400 leading-tight">{item.desc}</div>
+                    <div className="text-xs text-gray-400 leading-tight mt-0.5">{item.desc}</div>
+                  </div>
+                  {/* Step number badge on mobile */}
+                  <div className="sm:hidden w-5 h-5 rounded-full bg-gray-100 text-gray-400 text-xs flex items-center justify-center flex-shrink-0 font-medium">
+                    {i + 1}
                   </div>
                 </div>
-                {i < 1 && <div className="text-gray-300 text-lg font-light select-none px-1">→</div>}
               </div>
             ))}
           </div>

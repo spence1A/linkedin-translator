@@ -233,3 +233,8 @@
 ## Round 23: LinkedIn-style Job Entry Cards
 
 - [x] Redesign JobEntrySection to match LinkedIn experience layout: company logo, bold title, company/dates on separate lines, description as proper paragraphs
+
+## Round 24: Emoji + Mobile Fix
+
+- [x] Add 💩 emoji to BS Detector page title and nav link
+- [x] Fix How It Works section: mobile-friendly layout (stack vertically on small screens)

@@ -597,7 +597,7 @@ export default function Home() {
                 href="/bs-detector"
                 className="hidden sm:flex items-center gap-1.5 text-xs font-medium text-gray-500 hover:text-red-500 transition-colors px-2 py-1 rounded-md hover:bg-red-50"
               >
-                <Shield className="w-3.5 h-3.5" />
+                <span className="text-sm">💩</span>
                 BS Detector
               </Link>
               {isAuthenticated ? (
