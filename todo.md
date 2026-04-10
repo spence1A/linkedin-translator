@@ -217,3 +217,8 @@
 - [x] Compact How It Works to horizontal left-to-right step row (less vertical space)
 - [ ] Wire in RapidAPI key (Fresh LinkedIn Profile Data) for auto-scraping work experience
 - [ ] Add auto-populate button on BS Detector profile view
+
+## Round 21: Inverted Pyramid Layout + Free API
+
+- [x] Redesign How It Works: 3 steps centered on top row, 2 steps centered on bottom row (inverted pyramid)
+- [x] Research and identify free LinkedIn profile scraping API

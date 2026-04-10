@@ -453,15 +453,14 @@ export default function BsDetector() {
 
         {/* How it works */}
         <div className="bg-white border border-gray-200 rounded-2xl px-6 py-5">
-          <h2 className="text-xs font-bold text-gray-400 uppercase tracking-widest mb-4">How it works</h2>
-          <div className="flex flex-wrap items-start gap-0">
+          <h2 className="text-xs font-bold text-gray-400 uppercase tracking-widest mb-4 text-center">How it works</h2>
+          {/* Top row: 3 steps */}
+          <div className="flex justify-center items-center gap-0 mb-2">
             {[
               { icon: <Search className="w-4 h-4" />, title: "Search", desc: "Paste a LinkedIn URL" },
               { icon: <LogIn className="w-4 h-4" />, title: "Sign in", desc: "Google account required" },
               { icon: <Briefcase className="w-4 h-4" />, title: "Add roles", desc: "Copy from their LinkedIn" },
-              { icon: <MessageSquare className="w-4 h-4" />, title: "Comment", desc: "Share what you witnessed" },
-              { icon: <Star className="w-4 h-4" />, title: "Vote", desc: "Accurate or exaggerated" },
-            ].map((item, i, arr) => (
+            ].map((item, i) => (
               <div key={i} className="flex items-center">
                 <div className="flex items-center gap-2.5 px-3 py-2">
                   <div className="w-7 h-7 rounded-full bg-red-100 text-red-600 flex items-center justify-center flex-shrink-0">
@@ -472,9 +471,27 @@ export default function BsDetector() {
                     <div className="text-xs text-gray-400 leading-tight">{item.desc}</div>
                   </div>
                 </div>
-                {i < arr.length - 1 && (
-                  <div className="text-gray-300 text-lg font-light select-none px-1">→</div>
-                )}
+                {i < 2 && <div className="text-gray-300 text-lg font-light select-none px-1">→</div>}
+              </div>
+            ))}
+          </div>
+          {/* Bottom row: 2 steps centered */}
+          <div className="flex justify-center items-center gap-0">
+            {[
+              { icon: <MessageSquare className="w-4 h-4" />, title: "Comment", desc: "Share what you witnessed" },
+              { icon: <Star className="w-4 h-4" />, title: "Vote", desc: "Accurate or exaggerated" },
+            ].map((item, i) => (
+              <div key={i} className="flex items-center">
+                <div className="flex items-center gap-2.5 px-3 py-2">
+                  <div className="w-7 h-7 rounded-full bg-red-100 text-red-600 flex items-center justify-center flex-shrink-0">
+                    {item.icon}
+                  </div>
+                  <div>
+                    <div className="text-sm font-semibold text-gray-800 leading-tight">{item.title}</div>
+                    <div className="text-xs text-gray-400 leading-tight">{item.desc}</div>
+                  </div>
+                </div>
+                {i < 1 && <div className="text-gray-300 text-lg font-light select-none px-1">→</div>}
               </div>
             ))}
           </div>
