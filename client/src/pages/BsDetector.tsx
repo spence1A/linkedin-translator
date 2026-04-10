@@ -20,6 +20,10 @@ import {
   Circle,
   ChevronDown,
   ChevronUp,
+  LogIn,
+  Briefcase,
+  MessageSquare,
+  Star,
 } from "lucide-react";
 import { toast } from "sonner";
 
@@ -448,44 +452,84 @@ export default function BsDetector() {
       <div className="max-w-3xl mx-auto px-4 py-10 space-y-8">
 
         {/* How it works */}
-        <div className="bg-red-50 border border-red-200 rounded-2xl p-6">
-          <h2 className="text-sm font-bold text-red-700 uppercase tracking-wide mb-4">How it works</h2>
-          <div className="space-y-3">
+        <div className="py-4">
+          <div className="text-center mb-10">
+            <h2 className="text-2xl font-bold text-gray-900 mb-2">How it works</h2>
+            <p className="text-sm text-gray-400">Five simple steps to cut through the noise</p>
+          </div>
+          <div className="relative">
+            {/* Center line */}
+            <div className="absolute left-1/2 top-0 bottom-0 w-px bg-red-100 -translate-x-1/2 hidden md:block" />
+
             {[
               {
-                step: "1",
-                title: "Search a LinkedIn profile",
-                desc: "Paste someone's LinkedIn URL to see if they've been reviewed. Anyone can view existing profiles.",
+                icon: <Search className="w-5 h-5" />,
+                title: "Search a profile",
+                desc: "Paste any LinkedIn profile URL. Anyone can view profiles that have already been reviewed — no account needed.",
+                align: "left",
               },
               {
-                step: "2",
-                title: "Sign in with Google to participate",
-                desc: "No anonymous accounts. You must sign in with Google to create profiles, add job entries, or leave comments.",
+                icon: <LogIn className="w-5 h-5" />,
+                title: "Sign in with Google",
+                desc: "No anonymous accounts. Google sign-in is required to create profiles, add job entries, or leave comments — keeping the community accountable.",
+                align: "right",
               },
               {
-                step: "3",
-                title: "Add their job entries from LinkedIn",
-                desc: "Copy the job title, company, and dates directly from their LinkedIn profile and add them here.",
+                icon: <Briefcase className="w-5 h-5" />,
+                title: "Add their work history",
+                desc: "Copy job titles, companies, and dates from their LinkedIn profile and add them here. Each role becomes its own comment thread.",
+                align: "left",
               },
               {
-                step: "4",
-                title: "Leave a comment on a specific role",
-                desc: "Tell us if you worked at the same company or alongside them at a different one. Your identity is kept private — only your initials are shown.",
+                icon: <MessageSquare className="w-5 h-5" />,
+                title: "Leave a comment",
+                desc: "Worked at the same company? Or alongside them at a different one? Specify your relationship and share what you actually observed. Your identity stays private — only your initials are shown.",
+                align: "right",
               },
               {
-                step: "5",
-                title: "Vote on other comments",
-                desc: "Mark comments as Accurate or Exaggerated. The community builds a credibility score over time.",
+                icon: <Star className="w-5 h-5" />,
+                title: "Vote on credibility",
+                desc: "Mark comments as Accurate or Exaggerated. Over time, each role builds a community credibility score that tells the real story.",
+                align: "left",
               },
-            ].map((item) => (
-              <div key={item.step} className="flex gap-3">
-                <div className="flex-shrink-0 w-6 h-6 rounded-full bg-red-600 text-white text-xs font-bold flex items-center justify-center mt-0.5">
-                  {item.step}
+            ].map((item, i) => (
+              <div
+                key={i}
+                className={`relative flex items-center gap-6 mb-8 md:mb-10 ${
+                  item.align === "right"
+                    ? "md:flex-row-reverse"
+                    : "md:flex-row"
+                } flex-row`}
+              >
+                {/* Bubble */}
+                <div className={`flex-1 ${
+                  item.align === "right" ? "md:text-right" : "md:text-left"
+                }`}>
+                  <div className={`inline-block bg-white border border-gray-200 rounded-2xl px-5 py-4 shadow-sm max-w-sm ${
+                    item.align === "right" ? "md:ml-auto" : ""
+                  }`}>
+                    <div className="flex items-center gap-2 mb-1.5">
+                      <div className="w-7 h-7 rounded-full bg-red-100 text-red-600 flex items-center justify-center flex-shrink-0">
+                        {item.icon}
+                      </div>
+                      <span className="font-semibold text-gray-900 text-sm">{item.title}</span>
+                    </div>
+                    <p className="text-xs text-gray-500 leading-relaxed">{item.desc}</p>
+                  </div>
                 </div>
-                <div>
-                  <div className="text-sm font-semibold text-red-800">{item.title}</div>
-                  <div className="text-xs text-red-600 mt-0.5">{item.desc}</div>
+
+                {/* Center dot */}
+                <div className="hidden md:flex flex-shrink-0 w-8 h-8 rounded-full bg-red-600 text-white text-xs font-bold items-center justify-center z-10 shadow-md">
+                  {i + 1}
                 </div>
+
+                {/* Mobile step number */}
+                <div className="md:hidden flex-shrink-0 w-7 h-7 rounded-full bg-red-600 text-white text-xs font-bold flex items-center justify-center">
+                  {i + 1}
+                </div>
+
+                {/* Spacer for opposite side on desktop */}
+                <div className="hidden md:block flex-1" />
               </div>
             ))}
           </div>

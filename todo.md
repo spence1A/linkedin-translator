@@ -207,3 +207,7 @@
 - [x] Redesign BS Detector: replace scraping with manual profile + job entry creation
 - [x] Add step-by-step explainer section to BS Detector page (red theme)
 - [x] Add tRPC procedures for manual profile creation and job entry management
+
+## Round 19: How It Works Redesign
+
+- [x] Redesign BS Detector "How it works" section: alternating left/right bubbles with icons, professional styling
