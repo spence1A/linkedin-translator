@@ -12,6 +12,7 @@ import {
   DialogTitle,
   DialogDescription,
 } from "@/components/ui/dialog";
+import { Link } from "wouter";
 import {
   ArrowLeftRight,
   Copy,
@@ -28,6 +29,7 @@ import {
   Crown,
   Zap,
   ExternalLink,
+  Shield,
 } from "lucide-react";
 import {
   DropdownMenu,
@@ -591,6 +593,13 @@ export default function Home() {
               </span>
             </div>
             <div className="flex items-center gap-2">
+              <Link
+                href="/bs-detector"
+                className="hidden sm:flex items-center gap-1.5 text-xs font-medium text-gray-500 hover:text-red-500 transition-colors px-2 py-1 rounded-md hover:bg-red-50"
+              >
+                <Shield className="w-3.5 h-3.5" />
+                BS Detector
+              </Link>
               {isAuthenticated ? (
                 <DropdownMenu>
                   <DropdownMenuTrigger asChild>

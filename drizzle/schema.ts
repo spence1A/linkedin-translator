@@ -47,3 +47,84 @@ export const ipUsage = mysqlTable("ip_usage", {
 });
 
 export type IpUsage = typeof ipUsage.$inferSelect;
+
+// ─── BS Detector ─────────────────────────────────────────────────────────────
+
+/**
+ * Cached LinkedIn profile data. Scraped on demand, refreshed periodically.
+ */
+export const linkedinProfiles = mysqlTable("linkedin_profiles", {
+  id: int("id").autoincrement().primaryKey(),
+  // Normalised LinkedIn profile URL slug e.g. "john-smith-123abc"
+  linkedinSlug: varchar("linkedinSlug", { length: 255 }).notNull().unique(),
+  fullUrl: text("fullUrl").notNull(),
+  fullName: text("fullName"),
+  headline: text("headline"),
+  profilePhotoUrl: text("profilePhotoUrl"),
+  // Raw scraped JSON blob of work experience array
+  workExperienceJson: text("workExperienceJson"),
+  // Who triggered the first scrape
+  scrapedByUserId: int("scrapedByUserId"),
+  scrapedAt: timestamp("scrapedAt").defaultNow().notNull(),
+  updatedAt: timestamp("updatedAt").defaultNow().onUpdateNow().notNull(),
+});
+
+export type LinkedinProfile = typeof linkedinProfiles.$inferSelect;
+
+/**
+ * Individual work experience entries extracted from a scraped profile.
+ */
+export const jobEntries = mysqlTable("job_entries", {
+  id: int("id").autoincrement().primaryKey(),
+  profileId: int("profileId").notNull(),
+  company: text("company").notNull(),
+  title: text("title"),
+  startDate: varchar("startDate", { length: 20 }),
+  endDate: varchar("endDate", { length: 20 }),
+  description: text("description"),
+  // Stable hash key so we can match entries across re-scrapes
+  entryHash: varchar("entryHash", { length: 64 }).notNull(),
+  createdAt: timestamp("createdAt").defaultNow().notNull(),
+});
+
+export type JobEntry = typeof jobEntries.$inferSelect;
+
+/**
+ * Comments left by verified users on specific job entries.
+ */
+export const bsComments = mysqlTable("bs_comments", {
+  id: int("id").autoincrement().primaryKey(),
+  jobEntryId: int("jobEntryId").notNull(),
+  authorUserId: int("authorUserId").notNull(),
+  // "same_company" | "partner_company"
+  relationshipType: mysqlEnum("relationshipType", ["same_company", "partner_company"]).notNull(),
+  // The company the commenter claims to have worked at
+  commenterCompany: text("commenterCompany").notNull(),
+  // Approximate overlap period the commenter claims
+  overlapStart: varchar("overlapStart", { length: 20 }),
+  overlapEnd: varchar("overlapEnd", { length: 20 }),
+  commentText: text("commentText").notNull(),
+  // null = unverified, "verified" = date-overlap confirmed via their LinkedIn
+  verificationStatus: mysqlEnum("verificationStatus", ["unverified", "verified"]).default("unverified").notNull(),
+  // LinkedIn URL they submitted for verification
+  verifierLinkedinUrl: text("verifierLinkedinUrl"),
+  isHidden: int("isHidden").default(0).notNull(),
+  createdAt: timestamp("createdAt").defaultNow().notNull(),
+  updatedAt: timestamp("updatedAt").defaultNow().onUpdateNow().notNull(),
+});
+
+export type BsComment = typeof bsComments.$inferSelect;
+
+/**
+ * Credibility votes on individual comments.
+ */
+export const commentVotes = mysqlTable("comment_votes", {
+  id: int("id").autoincrement().primaryKey(),
+  commentId: int("commentId").notNull(),
+  voterUserId: int("voterUserId").notNull(),
+  // "accurate" | "exaggerated"
+  vote: mysqlEnum("vote", ["accurate", "exaggerated"]).notNull(),
+  createdAt: timestamp("createdAt").defaultNow().notNull(),
+});
+
+export type CommentVote = typeof commentVotes.$inferSelect;

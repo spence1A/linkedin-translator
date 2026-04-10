@@ -12,6 +12,7 @@ import {
   PRO_MONTHLY_LIMIT,
   PLANS,
 } from "./products";
+import { bsDetectorRouter } from "./routers/bsDetector";
 import {
   getGuestUsageToday,
   incrementGuestUsage,
@@ -112,6 +113,7 @@ function isSubscribed(user: { stripeSubscriptionId?: string | null }): boolean {
 // ── Router ────────────────────────────────────────────────────────────────────
 export const appRouter = router({
   system: systemRouter,
+  bsDetector: bsDetectorRouter,
 
   auth: router({
     me: publicProcedure.query(opts => opts.ctx.user),

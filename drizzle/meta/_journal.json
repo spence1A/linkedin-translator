@@ -15,6 +15,13 @@
       "when": 1773874530477,
       "tag": "0001_known_tyger_tiger",
       "breakpoints": true
+    },
+    {
+      "idx": 2,
+      "version": "5",
+      "when": 1775835674561,
+      "tag": "0002_happy_whirlwind",
+      "breakpoints": true
     }
   ]
 }

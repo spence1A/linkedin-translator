@@ -186,3 +186,18 @@
 ## Round 18: Bite-sized Examples
 
 - [x] Shorten all 9 example LinkedIn outputs to 3-5 lines max (keep dry humor)
+
+## BS Detector Feature
+
+- [x] DB schema: linkedin_profiles (cache), job_entries, bs_comments, comment_votes
+- [x] LinkedIn scraper: Puppeteer-based, only triggered by verified (Google OAuth) users
+- [x] tRPC: getProfile, getComments, addComment, voteComment, verifyComment
+- [x] Google OAuth required to comment — non-Google users prompted to re-auth
+- [x] Comment relationship type: "same company" or "different company / worked alongside"
+- [x] Commenter verification: paste own LinkedIn URL → scrape → check date overlap → award blue checkmark
+- [x] Display name: anonymous (initials shown as placeholder)
+- [x] Logged-out visitors: see blurred preview of comments, prompted to sign in for full view
+- [x] BS Detector page at /bs-detector with search bar
+- [x] Profile view: work history entries with comment threads per job
+- [x] Credibility vote per comment (Accurate / Exaggerated)
+- [x] Nav link to BS Detector in header
