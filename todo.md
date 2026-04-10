@@ -222,3 +222,10 @@
 
 - [x] Redesign How It Works: 3 steps centered on top row, 2 steps centered on bottom row (inverted pyramid)
 - [x] Research and identify free LinkedIn profile scraping API
+
+## Round 22: Apify Auto-Scrape Integration
+
+- [x] Test Apify API key with LinkedIn profile scraper
+- [x] Add APIFY_API_KEY secret to project
+- [x] Build scrapeLinkedInProfile tRPC procedure using Apify
+- [x] Add "Auto-populate from LinkedIn" button to BS Detector profile view

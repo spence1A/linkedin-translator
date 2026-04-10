@@ -419,6 +419,15 @@ export default function BsDetector() {
     onError: (e) => toast.error(e.message),
   });
 
+  const scrapeAndPopulateMut = trpc.bsDetector.scrapeAndPopulate.useMutation({
+    onSuccess: (result) => {
+      setShowCreateForm(false);
+      refetch();
+      toast.success(`Auto-populated ${result.jobEntries.length} job entries for ${result.profile.fullName}!`);
+    },
+    onError: (e) => toast.error(e.message),
+  });
+
   function handleSearch(e: React.FormEvent) {
     e.preventDefault();
     const trimmed = inputUrl.trim();
@@ -533,12 +542,26 @@ export default function BsDetector() {
                 This LinkedIn profile hasn't been added yet. If you've worked with this person, you can create it.
               </p>
               {user ? (
-                <Button
-                  onClick={() => setShowCreateForm(true)}
-                  className="bg-red-600 hover:bg-red-700 text-white"
-                >
-                  <Plus className="w-4 h-4 mr-1.5" /> Create profile
-                </Button>
+                <div className="flex flex-col sm:flex-row gap-3 justify-center">
+                  <Button
+                    onClick={() => scrapeAndPopulateMut.mutate({ linkedinUrl: searchUrl })}
+                    disabled={scrapeAndPopulateMut.isPending}
+                    className="bg-red-600 hover:bg-red-700 text-white"
+                  >
+                    {scrapeAndPopulateMut.isPending ? (
+                      <><span className="animate-spin mr-2">⟳</span> Fetching from LinkedIn…</>
+                    ) : (
+                      <><Search className="w-4 h-4 mr-1.5" /> Auto-populate from LinkedIn</>
+                    )}
+                  </Button>
+                  <Button
+                    variant="outline"
+                    onClick={() => setShowCreateForm(true)}
+                    className="text-gray-600"
+                  >
+                    <Plus className="w-4 h-4 mr-1.5" /> Enter manually
+                  </Button>
+                </div>
               ) : (
                 <Button
                   onClick={() => (window.location.href = getLoginUrl())}
@@ -638,15 +661,26 @@ export default function BsDetector() {
               <div className="flex items-center justify-between">
                 <h3 className="text-sm font-semibold text-gray-700">Work experience</h3>
                 {user && (
-                  <Button
-                    size="sm"
-                    variant="outline"
-                    className="text-xs"
-                    onClick={() => setShowAddEntry((v) => !v)}
-                  >
-                    <Plus className="w-3.5 h-3.5 mr-1" />
-                    Add job entry
-                  </Button>
+                  <div className="flex gap-2">
+                    <Button
+                      size="sm"
+                      variant="outline"
+                      className="text-xs bg-red-50 border-red-200 text-red-600 hover:bg-red-100"
+                      onClick={() => scrapeAndPopulateMut.mutate({ linkedinUrl: searchUrl! })}
+                      disabled={scrapeAndPopulateMut.isPending}
+                    >
+                      {scrapeAndPopulateMut.isPending ? "Fetching…" : <><Search className="w-3 h-3 mr-1" /> Auto-populate</>}
+                    </Button>
+                    <Button
+                      size="sm"
+                      variant="outline"
+                      className="text-xs"
+                      onClick={() => setShowAddEntry((v) => !v)}
+                    >
+                      <Plus className="w-3.5 h-3.5 mr-1" />
+                      Add manually
+                    </Button>
+                  </div>
                 )}
               </div>
 

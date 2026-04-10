@@ -40,7 +40,8 @@ export async function createProfileManual(
   fullUrl: string,
   fullName: string,
   headline: string,
-  createdByUserId: number
+  createdByUserId: number,
+  photoUrl?: string | null
 ): Promise<LinkedinProfile> {
   const db = await getDb();
   if (!db) throw new Error("Database not available");
@@ -50,7 +51,7 @@ export async function createProfileManual(
     fullUrl,
     fullName,
     headline,
-    profilePhotoUrl: "",
+    profilePhotoUrl: photoUrl ?? "",
     workExperienceJson: JSON.stringify([]),
     scrapedByUserId: createdByUserId,
     scrapedAt: new Date(),
