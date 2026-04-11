@@ -245,6 +245,18 @@ function JobEntrySection({
         )}
       </div>
 
+      {/* Collapsed CTA — invite to comment or expand */}
+      {!expanded && (
+        <div className="px-5 pb-3 flex items-center gap-2">
+          <button
+            onClick={() => { setExpanded(true); setShowCommentForm(true); }}
+            className="text-xs text-gray-400 hover:text-red-500 transition-colors flex items-center gap-1"
+          >
+            <MessageSquare className="w-3.5 h-3.5" />
+            {totalCount > 0 ? `See ${totalCount} comment${totalCount !== 1 ? "s" : ""} · Add yours` : "Add a comment about this role"}
+          </button>
+        </div>
+      )}
       {expanded && (
         <div className="px-5 pb-5 border-t border-gray-100">
 
@@ -435,7 +447,7 @@ function AddJobEntryForm({
   return (
     <div className="border border-dashed border-gray-300 rounded-xl p-5 bg-white space-y-3">
       <h3 className="text-sm font-semibold text-gray-700">Add a job entry</h3>
-      <div className="grid grid-cols-2 gap-3">
+      <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
         <div>
           <label className="text-xs text-gray-500 block mb-1">Company</label>
           <Input value={company} onChange={(e) => setCompany(e.target.value)} placeholder="Acme Corp" className="text-sm" />
@@ -840,10 +852,10 @@ export default function BsDetector() {
 
             {/* Job entries */}
             <div className="space-y-3">
-              <div className="flex items-center justify-between">
+              <div className="flex flex-wrap items-center justify-between gap-2">
                 <h3 className="text-lg font-bold text-gray-900">Experience</h3>
                 {user && (
-                  <div className="flex gap-2">
+                  <div className="flex flex-wrap gap-2">
                     {/* Auto-populate only shown when there are no job entries yet */}
                     {jobEntries.length === 0 && (
                       <Button
@@ -880,22 +892,39 @@ export default function BsDetector() {
               )}
 
               {jobEntries.length === 0 && !showAddEntry && (
-                <div className="text-center py-8 text-sm text-gray-400 border border-dashed border-gray-200 rounded-xl">
-                  No job entries yet.{" "}
+                <div className="py-10 text-center border border-dashed border-gray-200 rounded-xl bg-white">
+                  <Briefcase className="w-8 h-8 text-gray-300 mx-auto mb-3" />
+                  <p className="text-sm font-medium text-gray-600 mb-1">No experience added yet</p>
+                  <p className="text-xs text-gray-400 mb-4 max-w-xs mx-auto">
+                    Know this person? Add their job history so others can weigh in.
+                  </p>
                   {user ? (
-                    <button
-                      className="text-red-500 hover:underline"
-                      onClick={() => setShowAddEntry(true)}
-                    >
-                      Add one from their LinkedIn profile.
-                    </button>
+                    <div className="flex flex-col sm:flex-row gap-2 justify-center">
+                      <Button
+                        size="sm"
+                        className="bg-red-600 hover:bg-red-700 text-white text-xs"
+                        onClick={() => scrapeAndPopulateMut.mutate({ linkedinUrl: searchUrl! })}
+                        disabled={scrapeAndPopulateMut.isPending}
+                      >
+                        {scrapeAndPopulateMut.isPending ? "Fetching…" : <><Search className="w-3 h-3 mr-1" /> Auto-populate from LinkedIn</>}
+                      </Button>
+                      <Button
+                        size="sm"
+                        variant="outline"
+                        className="text-xs"
+                        onClick={() => setShowAddEntry(true)}
+                      >
+                        <Plus className="w-3 h-3 mr-1" /> Add manually
+                      </Button>
+                    </div>
                   ) : (
-                    <button
-                      className="text-blue-500 hover:underline"
+                    <Button
+                      size="sm"
+                      className="bg-[#0A66C2] hover:bg-[#004182] text-white text-xs"
                       onClick={() => (window.location.href = getLoginUrl())}
                     >
-                      Sign in to add job entries.
-                    </button>
+                      <LogIn className="w-3.5 h-3.5 mr-1" /> Sign in to add experience
+                    </Button>
                   )}
                 </div>
               )}

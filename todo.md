@@ -262,3 +262,11 @@
 - [x] Add muscly guy search image to the search/empty state section
 - [x] Admin: show commenter email + user info in comment list (highlighted blue box)
 - [x] Admin: add Translation History tab with per-user drill-down
+
+## Round 27: Mobile Fixes + Auth Bug
+- [x] Fix Jonah Moreno's name in DB (updated to "Jonah Moreno" directly in DB)
+- [x] Fix mobile BS Detector: AddJobEntryForm grid now stacks on mobile (grid-cols-1 sm:grid-cols-2)
+- [x] Fix Experience header wrapping on mobile (flex-wrap)
+- [x] Add empty-state prompt on BS Detector profile view: rich CTA with Auto-populate + Add manually + Sign in buttons
+- [x] Add collapsed-state comment CTA on each job entry card ("Add a comment about this role" / "See N comments · Add yours")
+- [ ] OAuth redirect URI permission denied: platform-level issue — custom domain needs to be registered in Manus OAuth portal settings (not a code fix)
