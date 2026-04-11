@@ -10,7 +10,9 @@ import { extractLinkedInSlug } from "../linkedinScraper";
 import {
   getProfileBySlug,
   getAllProfiles,
+  searchProfiles,
   createProfileManual,
+  updateProfileName,
   addJobEntryManual,
   getJobEntriesForProfile,
   getCommentsForJobEntry,
@@ -20,6 +22,7 @@ import {
   getAllCommentsForAdmin,
   upsertVote,
   getCommentCountForProfile,
+  getCommentCountsForJobEntries,
 } from "../bsDetectorDb";
 
 export const bsDetectorRouter = router({
@@ -39,10 +42,11 @@ export const bsDetectorRouter = router({
         });
       }
       const profile = await getProfileBySlug(slug);
-      if (!profile) return { profile: null, jobEntries: [], commentCount: 0 };
+      if (!profile) return { profile: null, jobEntries: [], commentCount: 0, commentCounts: {} };
       const entries = await getJobEntriesForProfile(profile.id);
       const commentCount = await getCommentCountForProfile(profile.id);
-      return { profile, jobEntries: entries, commentCount };
+      const commentCounts = await getCommentCountsForJobEntries(profile.id);
+      return { profile, jobEntries: entries, commentCount, commentCounts };
     }),
 
   /**
@@ -51,6 +55,17 @@ export const bsDetectorRouter = router({
   listProfiles: publicProcedure.query(async () => {
     return getAllProfiles(10);
   }),
+
+  /**
+   * Text search across existing profiles by name or slug.
+   * Used for the search-as-you-type suggestions dropdown.
+   */
+  searchProfiles: publicProcedure
+    .input(z.object({ query: z.string() }))
+    .query(async ({ input }) => {
+      if (!input.query.trim()) return [];
+      return searchProfiles(input.query);
+    }),
 
   /**
    * Create a new profile manually. Requires login.
@@ -270,11 +285,17 @@ export const bsDetectorRouter = router({
       }
 
       const data = results[0];
-      const fullName = [data.firstName, data.lastName].filter(Boolean).join(" ") || slug;
+      // Apify may return firstName/lastName or a combined fullName field
+      const rawFullName = [data.firstName, data.lastName].filter(Boolean).join(" ")
+        || data.fullName
+        || data.name
+        || "";
+      // Reject "Join LinkedIn" or empty names that indicate a blocked/private profile
+      const fullName = rawFullName && rawFullName !== "Join LinkedIn" ? rawFullName : slug;
       const headline = data.headline ?? "";
       const photo = data.profilePicture ?? data.photo?.url ?? null;
 
-      // Upsert the profile
+      // Upsert the profile — also fix stale "Join LinkedIn" names
       let profile = await getProfileBySlug(slug);
       if (!profile) {
         profile = await createProfileManual(
@@ -285,6 +306,16 @@ export const bsDetectorRouter = router({
           ctx.user.id,
           photo
         );
+      } else if (
+        !profile.fullName ||
+        profile.fullName === "Join LinkedIn" ||
+        profile.fullName === slug ||
+        // Fix any profile whose name is still a URL slug (contains hyphens but no spaces)
+        (profile.fullName.includes("-") && !profile.fullName.includes(" ") && fullName !== slug)
+      ) {
+        // Update stale name from a previous failed scrape
+        await updateProfileName(profile.id, fullName, headline, photo);
+        profile = { ...profile, fullName, headline };
       }
 
       // Upsert job entries from experience array

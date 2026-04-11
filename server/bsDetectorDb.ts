@@ -25,6 +25,16 @@ function hashEntry(company: string, title: string, startDate: string): string {
 
 // ── Profile helpers ─────────────────────────────────────────────────────────
 
+export async function searchProfiles(query: string, limit = 8): Promise<LinkedinProfile[]> {
+  const db = await getDb();
+  if (!db || !query.trim()) return [];
+  const like = `%${query.trim()}%`;
+  const rows = await db.execute(
+    sql`SELECT * FROM linkedin_profiles WHERE fullName LIKE ${like} OR linkedinSlug LIKE ${like} ORDER BY scrapedAt DESC LIMIT ${limit}`
+  );
+  return ((rows[0] as unknown) as any[]) as LinkedinProfile[];
+}
+
 export async function getAllProfiles(limit = 10): Promise<LinkedinProfile[]> {
   const db = await getDb();
   if (!db) return [];
@@ -33,6 +43,20 @@ export async function getAllProfiles(limit = 10): Promise<LinkedinProfile[]> {
     .from(linkedinProfiles)
     .orderBy(sql`scrapedAt DESC`)
     .limit(limit);
+}
+
+export async function updateProfileName(
+  profileId: number,
+  fullName: string,
+  headline: string,
+  photoUrl?: string | null
+): Promise<void> {
+  const db = await getDb();
+  if (!db) return;
+  await db
+    .update(linkedinProfiles)
+    .set({ fullName, headline, ...(photoUrl !== undefined ? { photoUrl } : {}) })
+    .where(eq(linkedinProfiles.id, profileId));
 }
 
 export async function createProfileManual(
@@ -382,4 +406,29 @@ export async function getCommentCountForProfile(profileId: number): Promise<numb
     total += Number(row?.count ?? 0);
   }
   return total;
+}
+
+/**
+ * Returns a map of jobEntryId -> comment count for all entries of a profile.
+ * Used to show comment badges on job entry cards before expanding.
+ */
+export async function getCommentCountsForJobEntries(
+  profileId: number
+): Promise<Record<number, number>> {
+  const db = await getDb();
+  if (!db) return {};
+
+  const rows = await db.execute(
+    sql`SELECT j.id AS jobEntryId, COUNT(c.id) AS cnt
+        FROM job_entries j
+        LEFT JOIN bs_comments c ON c.jobEntryId = j.id AND c.isHidden = 0
+        WHERE j.profileId = ${profileId}
+        GROUP BY j.id`
+  );
+
+  const result: Record<number, number> = {};
+  for (const row of ((rows[0] as unknown) as any[])) {
+    result[Number(row.jobEntryId)] = Number(row.cnt ?? 0);
+  }
+  return result;
 }

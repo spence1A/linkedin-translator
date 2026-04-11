@@ -125,3 +125,60 @@ export async function getUserByStripeCustomerId(stripeCustomerId: string) {
     .limit(1);
   return rows[0] ?? null;
 }
+
+// ── Translation history ───────────────────────────────────────────────────────
+
+import { translationHistory } from "../drizzle/schema";
+
+export async function recordTranslation(params: {
+  userId: number;
+  direction: "to_linkedin" | "from_linkedin";
+  size: "small" | "medium" | "large";
+  inputText: string;
+  outputText: string;
+}): Promise<void> {
+  const db = await getDb();
+  if (!db) return;
+  // Truncate to avoid huge rows
+  await db.insert(translationHistory).values({
+    userId: params.userId,
+    direction: params.direction,
+    size: params.size,
+    inputText: params.inputText.slice(0, 5000),
+    outputText: params.outputText.slice(0, 5000),
+  });
+}
+
+export async function getTranslationHistoryForUser(
+  userId: number,
+  limit = 20
+): Promise<typeof translationHistory.$inferSelect[]> {
+  const db = await getDb();
+  if (!db) return [];
+  return db
+    .select()
+    .from(translationHistory)
+    .where(eq(translationHistory.userId, userId))
+    .orderBy(sql`createdAt DESC`)
+    .limit(limit);
+}
+
+export async function getAllUsersWithTranslations(): Promise<
+  { userId: number; name: string | null; email: string | null; count: number }[]
+> {
+  const db = await getDb();
+  if (!db) return [];
+  const rows = await db.execute(
+    sql`SELECT u.id AS userId, u.name, u.email, COUNT(t.id) AS cnt
+        FROM users u
+        JOIN translation_history t ON t.userId = u.id
+        GROUP BY u.id, u.name, u.email
+        ORDER BY cnt DESC`
+  );
+  return ((rows[0] as unknown) as any[]).map((r: any) => ({
+    userId: Number(r.userId),
+    name: r.name,
+    email: r.email,
+    count: Number(r.cnt),
+  }));
+}

@@ -20,6 +20,9 @@ vi.mock("./usageDb", () => ({
   setStripeCustomer: vi.fn().mockResolvedValue(undefined),
   clearStripeSubscription: vi.fn().mockResolvedValue(undefined),
   getUserByStripeCustomerId: vi.fn().mockResolvedValue(null),
+  recordTranslation: vi.fn().mockResolvedValue(undefined),
+  getTranslationHistoryForUser: vi.fn().mockResolvedValue([]),
+  getAllUsersWithTranslations: vi.fn().mockResolvedValue([]),
 }));
 
 // ── Mock Stripe ───────────────────────────────────────────────────────────────

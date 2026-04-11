@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useState, useEffect, useRef } from "react";
 import { trpc } from "@/lib/trpc";
 import { useAuth } from "@/_core/hooks/useAuth";
 import { getLoginUrl } from "@/const";
@@ -24,8 +24,17 @@ import {
   Briefcase,
   MessageSquare,
   Star,
+  ArrowLeft,
 } from "lucide-react";
 import { toast } from "sonner";
+import { Link } from "wouter";
+
+// ─── Constants ──────────────────────────────────────────────────────────────
+const GYM_BROS = [
+  "https://d2xsxph8kpxj0f.cloudfront.net/92674841/AfJ5htZ3FqVTPedGfcTxgt/gymbro1_b86d8941.png",
+  "https://d2xsxph8kpxj0f.cloudfront.net/92674841/AfJ5htZ3FqVTPedGfcTxgt/gymbro2_0864090f.png",
+  "https://d2xsxph8kpxj0f.cloudfront.net/92674841/AfJ5htZ3FqVTPedGfcTxgt/gymbro3_df5951b7.png",
+];
 
 // ─── Types ────────────────────────────────────────────────────────────────────
 
@@ -140,9 +149,11 @@ function CommentCard({
 function JobEntrySection({
   entry,
   user,
+  preloadedCommentCount = 0,
 }: {
   entry: JobEntry;
   user: { id: number; name: string | null } | null;
+  preloadedCommentCount?: number;
 }) {
   const [expanded, setExpanded] = useState(false);
   const [showCommentForm, setShowCommentForm] = useState(false);
@@ -169,7 +180,8 @@ function JobEntrySection({
   });
 
   const comments = commentsData?.comments ?? [];
-  const totalCount = commentsData?.totalCount ?? 0;
+  // Use preloaded count before expanding (so badge shows without expanding)
+  const totalCount = commentsData?.totalCount ?? preloadedCommentCount;
   const isPreview = commentsData?.isPreview ?? false;
 
   // Format description: split on " - " or " · " or newlines into paragraphs
@@ -474,12 +486,29 @@ export default function BsDetector() {
   const [showAddEntry, setShowAddEntry] = useState(false);
   const [newName, setNewName] = useState("");
   const [newHeadline, setNewHeadline] = useState("");
+  const [textQuery, setTextQuery] = useState("");
+  const [showDropdown, setShowDropdown] = useState(false);
+  const searchRef = useRef<HTMLDivElement>(null);
   const { user } = useAuth();
 
   const { data, isLoading, error, refetch } = trpc.bsDetector.findProfile.useQuery(
     { linkedinUrl: searchUrl! },
     { enabled: !!searchUrl }
   );
+  const { data: textSearchResults } = trpc.bsDetector.searchProfiles.useQuery(
+    { query: textQuery },
+    { enabled: textQuery.trim().length >= 2 }
+  );
+  // Close dropdown when clicking outside
+  useEffect(() => {
+    function handleClickOutside(e: MouseEvent) {
+      if (searchRef.current && !searchRef.current.contains(e.target as Node)) {
+        setShowDropdown(false);
+      }
+    }
+    document.addEventListener("mousedown", handleClickOutside);
+    return () => document.removeEventListener("mousedown", handleClickOutside);
+  }, []);
 
   const createProfileMut = trpc.bsDetector.createProfile.useMutation({
     onSuccess: (result) => {
@@ -510,22 +539,46 @@ export default function BsDetector() {
 
   const profile = data?.profile as Profile | null | undefined;
   const jobEntries = (data?.jobEntries ?? []) as JobEntry[];
+  const commentCounts = (data?.commentCounts ?? {}) as Record<number, number>;
 
   return (
     <div className="min-h-screen bg-gray-50">
       {/* Hero */}
-      <div className="bg-white border-b border-gray-200 py-12 px-4">
-        <div className="max-w-3xl mx-auto text-center">
-          <div className="flex items-center justify-center gap-2 mb-4">
-            <span className="text-3xl">💩</span>
-            <h1 className="text-3xl font-bold text-gray-900">BS Detector</h1>
+      <div className="bg-white border-b border-gray-200 py-10 px-4">
+        <div className="max-w-3xl mx-auto">
+          {/* Back button */}
+          <div className="mb-5">
+            <Link
+              href="/"
+              className="inline-flex items-center gap-1.5 text-sm text-gray-400 hover:text-gray-700 transition-colors"
+            >
+              <ArrowLeft className="w-4 h-4" />
+              Back to LinkedIn Translator
+            </Link>
           </div>
-          <p className="text-gray-500 text-lg mb-2">
-            See what verified coworkers are saying about someone's work history.
-          </p>
-          <p className="text-sm text-gray-400">
-            Comments are from real people who worked alongside them — not anonymous trolls.
-          </p>
+          <div className="flex flex-col sm:flex-row items-center gap-6">
+            {/* Gym bro mascot */}
+            <div className="flex-shrink-0">
+              <img
+                src={GYM_BROS[1]}
+                alt="BS Detector mascot"
+                className="w-24 h-24 rounded-full object-cover border-4 border-red-100 shadow-md"
+              />
+            </div>
+            <div className="text-center sm:text-left">
+              <div className="flex items-center justify-center sm:justify-start gap-2 mb-2">
+                <span className="text-2xl">💩</span>
+                <h1 className="text-3xl font-bold text-gray-900">BS Detector</h1>
+              </div>
+              <p className="text-gray-600 text-base mb-1">
+                See what verified coworkers are saying about someone's work history.
+              </p>
+              <p className="text-sm text-red-500 italic font-medium">
+                Because you wish you could always translate what people <em>actually</em> did at their jobs
+                — that's exactly why LinkedIn Translator exists.
+              </p>
+            </div>
+          </div>
         </div>
       </div>
 
@@ -566,23 +619,90 @@ export default function BsDetector() {
           </div>
         </div>
 
-        {/* Search bar */}
-        <form onSubmit={handleSearch} className="flex gap-2">
-          <Input
-            value={inputUrl}
-            onChange={(e) => setInputUrl(e.target.value)}
-            placeholder="Paste a LinkedIn profile URL — e.g. https://linkedin.com/in/username"
-            className="flex-1 bg-white border-gray-300 text-sm"
-          />
-          <Button
-            type="submit"
-            disabled={isLoading}
-            className="bg-red-600 hover:bg-red-700 text-white"
-          >
-            <Search className="w-4 h-4 mr-1.5" />
-            {isLoading ? "Searching…" : "Search"}
-          </Button>
-        </form>
+        {/* Search — URL or text name search */}
+        <div className="space-y-3">
+          {/* Text search by name */}
+          <div ref={searchRef} className="relative">
+            <div className="flex items-center gap-2 bg-white border border-gray-300 rounded-lg px-3 py-2 focus-within:ring-2 focus-within:ring-red-200 focus-within:border-red-400 transition-all">
+              <Search className="w-4 h-4 text-gray-400 flex-shrink-0" />
+              <input
+                type="text"
+                value={textQuery}
+                onChange={(e) => {
+                  setTextQuery(e.target.value);
+                  setShowDropdown(true);
+                }}
+                onFocus={() => textQuery.trim().length >= 2 && setShowDropdown(true)}
+                placeholder='Search by name (e.g. "John Smith") or paste a LinkedIn URL below'
+                className="flex-1 text-sm outline-none bg-transparent text-gray-900 placeholder-gray-400"
+              />
+              {textQuery && (
+                <button
+                  type="button"
+                  onClick={() => { setTextQuery(""); setShowDropdown(false); }}
+                  className="text-gray-400 hover:text-gray-600 text-xs"
+                >
+                  ✕
+                </button>
+              )}
+            </div>
+            {/* Dropdown results */}
+            {showDropdown && textSearchResults && textSearchResults.length > 0 && (
+              <div className="absolute top-full left-0 right-0 z-20 mt-1 bg-white border border-gray-200 rounded-xl shadow-lg overflow-hidden">
+                {textSearchResults.map((p) => (
+                  <button
+                    key={p.id}
+                    type="button"
+                    className="w-full flex items-center gap-3 px-4 py-3 hover:bg-red-50 transition-colors text-left border-b border-gray-100 last:border-b-0"
+                    onClick={() => {
+                      setInputUrl(p.fullUrl);
+                      setSearchUrl(p.fullUrl);
+                      setTextQuery(p.fullName ?? p.linkedinSlug);
+                      setShowDropdown(false);
+                      setShowCreateForm(false);
+                      setShowAddEntry(false);
+                    }}
+                  >
+                    <div className="w-9 h-9 rounded-full bg-red-100 text-red-600 flex items-center justify-center font-bold text-sm flex-shrink-0">
+                      {(p.fullName ?? p.linkedinSlug).charAt(0).toUpperCase()}
+                    </div>
+                    <div className="flex-1 min-w-0">
+                      <div className="text-sm font-semibold text-gray-900 truncate">{p.fullName ?? p.linkedinSlug}</div>
+                      <div className="text-xs text-gray-400 truncate">linkedin.com/in/{p.linkedinSlug}</div>
+                    </div>
+                    <img
+                      src={GYM_BROS[p.id % GYM_BROS.length]}
+                      alt=""
+                      className="w-7 h-7 rounded-full object-cover opacity-50 flex-shrink-0"
+                    />
+                  </button>
+                ))}
+              </div>
+            )}
+            {showDropdown && textQuery.trim().length >= 2 && textSearchResults?.length === 0 && (
+              <div className="absolute top-full left-0 right-0 z-20 mt-1 bg-white border border-gray-200 rounded-xl shadow-lg px-4 py-3 text-sm text-gray-400">
+                No profiles found for "{textQuery}" — try searching by LinkedIn URL below.
+              </div>
+            )}
+          </div>
+          {/* URL search */}
+          <form onSubmit={handleSearch} className="flex gap-2">
+            <Input
+              value={inputUrl}
+              onChange={(e) => setInputUrl(e.target.value)}
+              placeholder="Or paste a LinkedIn URL — e.g. https://linkedin.com/in/username"
+              className="flex-1 bg-white border-gray-300 text-sm"
+            />
+            <Button
+              type="submit"
+              disabled={isLoading}
+              className="bg-red-600 hover:bg-red-700 text-white"
+            >
+              <Search className="w-4 h-4 mr-1.5" />
+              {isLoading ? "Searching…" : "Search"}
+            </Button>
+          </form>
+        </div>
 
         {/* Error */}
         {error && (
@@ -724,15 +844,18 @@ export default function BsDetector() {
                 <h3 className="text-lg font-bold text-gray-900">Experience</h3>
                 {user && (
                   <div className="flex gap-2">
-                    <Button
-                      size="sm"
-                      variant="outline"
-                      className="text-xs bg-red-50 border-red-200 text-red-600 hover:bg-red-100"
-                      onClick={() => scrapeAndPopulateMut.mutate({ linkedinUrl: searchUrl! })}
-                      disabled={scrapeAndPopulateMut.isPending}
-                    >
-                      {scrapeAndPopulateMut.isPending ? "Fetching…" : <><Search className="w-3 h-3 mr-1" /> Auto-populate</>}
-                    </Button>
+                    {/* Auto-populate only shown when there are no job entries yet */}
+                    {jobEntries.length === 0 && (
+                      <Button
+                        size="sm"
+                        variant="outline"
+                        className="text-xs bg-red-50 border-red-200 text-red-600 hover:bg-red-100"
+                        onClick={() => scrapeAndPopulateMut.mutate({ linkedinUrl: searchUrl! })}
+                        disabled={scrapeAndPopulateMut.isPending}
+                      >
+                        {scrapeAndPopulateMut.isPending ? "Fetching…" : <><Search className="w-3 h-3 mr-1" /> Auto-populate</>}
+                      </Button>
+                    )}
                     <Button
                       size="sm"
                       variant="outline"
@@ -778,7 +901,7 @@ export default function BsDetector() {
               )}
 
               {jobEntries.map((entry) => (
-                <JobEntrySection key={entry.id} entry={entry} user={user} />
+                <JobEntrySection key={entry.id} entry={entry} user={user} preloadedCommentCount={commentCounts[entry.id] ?? 0} />
               ))}
             </div>
           </div>

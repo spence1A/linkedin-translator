@@ -130,3 +130,18 @@ export const commentVotes = mysqlTable("comment_votes", {
 });
 
 export type CommentVote = typeof commentVotes.$inferSelect;
+
+/**
+ * Stores individual translation events for logged-in users.
+ * Used by the admin panel to review a user's translation history.
+ */
+export const translationHistory = mysqlTable("translation_history", {
+  id: int("id").autoincrement().primaryKey(),
+  userId: int("userId").notNull(),
+  direction: mysqlEnum("direction", ["to_linkedin", "from_linkedin"]).notNull(),
+  size: mysqlEnum("size", ["small", "medium", "large"]).notNull(),
+  inputText: text("inputText").notNull(),
+  outputText: text("outputText").notNull(),
+  createdAt: timestamp("createdAt").defaultNow().notNull(),
+});
+export type TranslationHistory = typeof translationHistory.$inferSelect;

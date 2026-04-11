@@ -29,6 +29,13 @@
       "when": 1775863737928,
       "tag": "0003_spotty_pete_wisdom",
       "breakpoints": true
+    },
+    {
+      "idx": 4,
+      "version": "5",
+      "when": 1775864928718,
+      "tag": "0004_graceful_namor",
+      "breakpoints": true
     }
   ]
 }

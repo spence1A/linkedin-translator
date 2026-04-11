@@ -23,6 +23,9 @@ import {
   setStripeCustomer,
   clearStripeSubscription,
   getUserByStripeCustomerId,
+  recordTranslation,
+  getTranslationHistoryForUser,
+  getAllUsersWithTranslations,
 } from "./usageDb";
 
 // ── Stripe client ─────────────────────────────────────────────────────────────
@@ -197,6 +200,16 @@ export const appRouter = router({
         });
         const raw = response.choices?.[0]?.message?.content;
         const content = typeof raw === "string" ? raw.slice(0, 3000) : "";
+        // Record translation history for logged-in users
+        if (ctx.user && content) {
+          await recordTranslation({
+            userId: ctx.user.id,
+            direction: "to_linkedin",
+            size: input.size,
+            inputText: input.text,
+            outputText: content,
+          }).catch(() => {}); // non-fatal
+        }
         return { result: content };
       }),
 
@@ -239,7 +252,42 @@ export const appRouter = router({
         });
         const raw = response.choices?.[0]?.message?.content;
         const content = typeof raw === "string" ? raw.slice(0, 3000) : "";
+        // Record translation history for logged-in users
+        if (ctx.user && content) {
+          await recordTranslation({
+            userId: ctx.user.id,
+            direction: "from_linkedin",
+            size: input.size,
+            inputText: input.text,
+            outputText: content,
+          }).catch(() => {}); // non-fatal
+        }
         return { result: content };
+      }),
+  }),
+
+  // ── Admin ─────────────────────────────────────────────────────────────────
+  admin: router({
+    /**
+     * List all users who have translation history (owner only).
+     */
+    listUsersWithHistory: protectedProcedure.query(async ({ ctx }) => {
+      if (ctx.user.openId !== process.env.OWNER_OPEN_ID) {
+        throw new TRPCError({ code: "FORBIDDEN", message: "Admin only" });
+      }
+      return getAllUsersWithTranslations();
+    }),
+
+    /**
+     * Get translation history for a specific user (owner only).
+     */
+    getUserHistory: protectedProcedure
+      .input(z.object({ userId: z.number(), limit: z.number().min(1).max(100).default(20) }))
+      .query(async ({ input, ctx }) => {
+        if (ctx.user.openId !== process.env.OWNER_OPEN_ID) {
+          throw new TRPCError({ code: "FORBIDDEN", message: "Admin only" });
+        }
+        return getTranslationHistoryForUser(input.userId, input.limit);
       }),
   }),
 

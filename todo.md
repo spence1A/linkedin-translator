@@ -250,3 +250,15 @@
 - [ ] Admin: show all profiles that have been reviewed
 - [ ] Add admin route to App.tsx (owner-only guard)
 - [ ] Voting (accurate/exaggerated) also requires Google login — show sign-in prompt if not logged in
+
+## Round 26: BS Detector UX Improvements
+
+- [x] Text search: as user types a name, show matching profiles already in DB as suggestions
+- [x] Fix "Join LinkedIn" bug: Apify scrape returns wrong name, update scraper to save correct fullName
+- [x] Show comment count badge on each job entry card (before expanding)
+- [x] Hide Auto-populate button when profile already has job entries
+- [x] Add back button to BS Detector page (returns to home)
+- [x] Add funny branding copy on BS Detector page tying into LinkedIn Translator
+- [x] Add muscly guy search image to the search/empty state section
+- [x] Admin: show commenter email + user info in comment list (highlighted blue box)
+- [x] Admin: add Translation History tab with per-user drill-down
