@@ -270,3 +270,8 @@
 - [x] Add empty-state prompt on BS Detector profile view: rich CTA with Auto-populate + Add manually + Sign in buttons
 - [x] Add collapsed-state comment CTA on each job entry card ("Add a comment about this role" / "See N comments · Add yours")
 - [ ] OAuth redirect URI permission denied: platform-level issue — custom domain needs to be registered in Manus OAuth portal settings (not a code fix)
+
+## Round 28: Admin Role Bug Fix
+- [x] Investigated: upsertUser was setting role='admin' in both INSERT values AND ON DUPLICATE KEY UPDATE set, causing every sign-in to re-escalate any user whose openId matched OWNER_OPEN_ID (including 365 duplicate ghost rows)
+- [x] Fixed root cause in server/db.ts: role is now only set on INSERT, never overwritten on UPDATE
+- [x] Demoted 287 non-owner admins back to 'user' role in DB (only Spencer Lowder id=1 remains admin)

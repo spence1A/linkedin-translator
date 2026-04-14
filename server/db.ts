@@ -53,11 +53,13 @@ export async function upsertUser(user: InsertUser): Promise<void> {
       updateSet.lastSignedIn = user.lastSignedIn;
     }
     if (user.role !== undefined) {
+      // Only set role on INSERT; never overwrite an existing user's role on update
       values.role = user.role;
-      updateSet.role = user.role;
+      // Do NOT add to updateSet — role changes must be done explicitly via DB
     } else if (user.openId === ENV.ownerOpenId) {
+      // Set admin only on first INSERT for the owner; never overwrite on update
       values.role = 'admin';
-      updateSet.role = 'admin';
+      // Do NOT add to updateSet — prevents re-escalating duplicate rows
     }
 
     if (!values.lastSignedIn) {
