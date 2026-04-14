@@ -27,6 +27,7 @@ import {
   getTranslationHistoryForUser,
   getAllUsersWithTranslations,
 } from "./usageDb";
+import { listAllUsers, updateUserRole } from "./db";
 
 // ── Stripe client ─────────────────────────────────────────────────────────────
 const stripe = new Stripe(process.env.STRIPE_SECRET_KEY ?? "");
@@ -288,6 +289,32 @@ export const appRouter = router({
           throw new TRPCError({ code: "FORBIDDEN", message: "Admin only" });
         }
         return getTranslationHistoryForUser(input.userId, input.limit);
+      }),
+
+    /**
+     * List all users (admin only).
+     */
+    listAllUsers: protectedProcedure.query(async ({ ctx }) => {
+      if (ctx.user.role !== 'admin') {
+        throw new TRPCError({ code: "FORBIDDEN", message: "Admin only" });
+      }
+      return listAllUsers();
+    }),
+
+    /**
+     * Update a user's role (admin only, cannot demote yourself).
+     */
+    updateUserRole: protectedProcedure
+      .input(z.object({ userId: z.number(), role: z.enum(['user', 'admin']) }))
+      .mutation(async ({ input, ctx }) => {
+        if (ctx.user.role !== 'admin') {
+          throw new TRPCError({ code: "FORBIDDEN", message: "Admin only" });
+        }
+        if (input.userId === ctx.user.id) {
+          throw new TRPCError({ code: "BAD_REQUEST", message: "Cannot change your own role" });
+        }
+        await updateUserRole(input.userId, input.role);
+        return { success: true };
       }),
   }),
 

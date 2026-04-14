@@ -18,11 +18,14 @@ import {
   ChevronUp,
   Mail,
   User,
+  Users,
+  Crown,
+  Shield,
 } from "lucide-react";
 import { toast } from "sonner";
 import { Link } from "wouter";
 
-type Tab = "comments" | "translations";
+type Tab = "comments" | "translations" | "users";
 
 export default function AdminBsDetector() {
   const { user, loading } = useAuth();
@@ -30,6 +33,18 @@ export default function AdminBsDetector() {
   const [comments, setComments] = useState<any[]>([]);
   const [loaded, setLoaded] = useState(false);
   const [expandedUser, setExpandedUser] = useState<number | null>(null);
+
+  const { data: allUsers, isLoading: usersLoading, refetch: refetchUsers } = trpc.admin.listAllUsers.useQuery(
+    undefined,
+    { enabled: activeTab === "users" && !!user }
+  );
+  const updateRoleMut = trpc.admin.updateUserRole.useMutation({
+    onSuccess: () => {
+      toast.success("Role updated");
+      refetchUsers();
+    },
+    onError: (e) => toast.error(e.message),
+  });
 
   const loadMut = trpc.bsDetector.adminGetAllComments.useMutation({
     onSuccess: (data) => {
@@ -141,6 +156,22 @@ export default function AdminBsDetector() {
               {usersWithHistory && (
                 <span className="ml-1 bg-gray-100 text-gray-600 text-xs rounded-full px-1.5 py-0.5">
                   {usersWithHistory.length}
+                </span>
+              )}
+            </button>
+            <button
+              onClick={() => setActiveTab("users")}
+              className={`flex items-center gap-1.5 px-4 py-2 text-sm font-medium border-b-2 transition-colors -mb-px ${
+                activeTab === "users"
+                  ? "border-red-500 text-red-600"
+                  : "border-transparent text-gray-500 hover:text-gray-700"
+              }`}
+            >
+              <Users className="w-4 h-4" />
+              Users
+              {allUsers && (
+                <span className="ml-1 bg-gray-100 text-gray-600 text-xs rounded-full px-1.5 py-0.5">
+                  {allUsers.length}
                 </span>
               )}
             </button>
@@ -347,6 +378,96 @@ export default function AdminBsDetector() {
                   />
                 ))}
               </div>
+            )}
+          </>
+        )}
+
+        {/* ── Users Tab ── */}
+        {activeTab === "users" && (
+          <>
+            {usersLoading && (
+              <div className="text-center py-20">
+                <p className="text-gray-400">Loading users...</p>
+              </div>
+            )}
+            {!usersLoading && allUsers && (
+              <>
+                <p className="text-sm text-gray-500 mb-4">
+                  {allUsers.length} user{allUsers.length !== 1 ? "s" : ""} total
+                  {" · "}
+                  {allUsers.filter(u => u.role === "admin").length} admin{allUsers.filter(u => u.role === "admin").length !== 1 ? "s" : ""}
+                </p>
+                <div className="space-y-2">
+                  {allUsers.map((u) => (
+                    <Card key={u.id} className="border border-gray-200 shadow-none">
+                      <CardContent className="px-5 py-3 flex items-center justify-between gap-4">
+                        <div className="flex items-center gap-3 min-w-0">
+                          <div className={`w-9 h-9 rounded-full flex items-center justify-center font-bold text-sm flex-shrink-0 ${
+                            u.role === "admin" ? "bg-yellow-100 text-yellow-700" : "bg-gray-100 text-gray-600"
+                          }`}>
+                            {u.role === "admin"
+                              ? <Crown className="w-4 h-4" />
+                              : (u.name ?? u.email ?? "?").charAt(0).toUpperCase()}
+                          </div>
+                          <div className="min-w-0">
+                            <div className="flex items-center gap-2 flex-wrap">
+                              <span className="text-sm font-semibold text-gray-900">
+                                {u.name ?? <span className="text-gray-400 italic">No name</span>}
+                              </span>
+                              {u.role === "admin" && (
+                                <Badge className="bg-yellow-100 text-yellow-700 border-yellow-200 text-xs">
+                                  <Crown className="w-3 h-3 mr-1" />Admin
+                                </Badge>
+                              )}
+                            </div>
+                            <div className="flex items-center gap-3 text-xs text-gray-500 mt-0.5 flex-wrap">
+                              <span className="flex items-center gap-1">
+                                <Mail className="w-3 h-3" />
+                                {u.email ? (
+                                  <a href={`mailto:${u.email}`} className="hover:text-blue-600 hover:underline">{u.email}</a>
+                                ) : (
+                                  <span className="italic">No email</span>
+                                )}
+                              </span>
+                              <span className="text-gray-300">·</span>
+                              <span>ID #{u.id}</span>
+                              {u.lastSignedIn && (
+                                <>
+                                  <span className="text-gray-300">·</span>
+                                  <span>Last seen {new Date(u.lastSignedIn).toLocaleDateString()}</span>
+                                </>
+                              )}
+                            </div>
+                          </div>
+                        </div>
+                        <div className="flex items-center gap-2 flex-shrink-0">
+                          {u.role === "user" ? (
+                            <Button
+                              size="sm"
+                              variant="outline"
+                              className="text-xs h-7 border-yellow-300 text-yellow-700 hover:bg-yellow-50"
+                              disabled={updateRoleMut.isPending}
+                              onClick={() => updateRoleMut.mutate({ userId: u.id, role: "admin" })}
+                            >
+                              <Crown className="w-3 h-3 mr-1" />Make Admin
+                            </Button>
+                          ) : (
+                            <Button
+                              size="sm"
+                              variant="outline"
+                              className="text-xs h-7 border-gray-300 text-gray-600 hover:bg-gray-50"
+                              disabled={updateRoleMut.isPending || u.id === user?.id}
+                              onClick={() => updateRoleMut.mutate({ userId: u.id, role: "user" })}
+                            >
+                              <Shield className="w-3 h-3 mr-1" />Demote
+                            </Button>
+                          )}
+                        </div>
+                      </CardContent>
+                    </Card>
+                  ))}
+                </div>
+              </>
             )}
           </>
         )}

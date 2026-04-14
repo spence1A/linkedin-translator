@@ -275,3 +275,10 @@
 - [x] Investigated: upsertUser was setting role='admin' in both INSERT values AND ON DUPLICATE KEY UPDATE set, causing every sign-in to re-escalate any user whose openId matched OWNER_OPEN_ID (including 365 duplicate ghost rows)
 - [x] Fixed root cause in server/db.ts: role is now only set on INSERT, never overwritten on UPDATE
 - [x] Demoted 287 non-owner admins back to 'user' role in DB (only Spencer Lowder id=1 remains admin)
+
+## Round 29: DB Cleanup + Admin User Management
+- [x] Deleted 455 ghost/duplicate user rows (no email, id != 1) — 93 real users remain
+- [x] Applied unique constraint on users.openId directly to DB (was in schema but never enforced)
+- [x] Added listAllUsers() and updateUserRole() helpers to server/db.ts
+- [x] Added admin.listAllUsers and admin.updateUserRole procedures to routers.ts
+- [x] Built Users tab in AdminBsDetector: shows all users with email, last seen, role badge, Make Admin / Demote buttons
