@@ -282,3 +282,7 @@
 - [x] Added listAllUsers() and updateUserRole() helpers to server/db.ts
 - [x] Added admin.listAllUsers and admin.updateUserRole procedures to routers.ts
 - [x] Built Users tab in AdminBsDetector: shows all users with email, last seen, role badge, Make Admin / Demote buttons
+
+## Round 30: Fix Admin-Only Error
+- [x] Fixed bsDetector admin procedures (adminGetAllComments, adminVerifyComment, adminRejectComment) to use role check instead of openId check
+- [x] Fixed admin router procedures in routers.ts (listUsersWithHistory, getUserHistory) to use role check instead of openId check

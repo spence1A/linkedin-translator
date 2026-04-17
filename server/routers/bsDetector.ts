@@ -189,7 +189,7 @@ export const bsDetectorRouter = router({
    * Owner-only.
    */
   adminGetAllComments: protectedProcedure.mutation(async ({ ctx }) => {
-    if (ctx.user.openId !== process.env.OWNER_OPEN_ID) {
+    if (ctx.user.role !== 'admin') {
       throw new TRPCError({ code: "FORBIDDEN", message: "Admin only" });
     }
     return getAllCommentsForAdmin();
@@ -201,7 +201,7 @@ export const bsDetectorRouter = router({
   adminVerifyComment: protectedProcedure
     .input(z.object({ commentId: z.number() }))
     .mutation(async ({ input, ctx }) => {
-      if (ctx.user.openId !== process.env.OWNER_OPEN_ID) {
+      if (ctx.user.role !== 'admin') {
         throw new TRPCError({ code: "FORBIDDEN", message: "Admin only" });
       }
       await markCommentVerified(input.commentId);
@@ -214,7 +214,7 @@ export const bsDetectorRouter = router({
   adminRejectComment: protectedProcedure
     .input(z.object({ commentId: z.number() }))
     .mutation(async ({ input, ctx }) => {
-      if (ctx.user.openId !== process.env.OWNER_OPEN_ID) {
+      if (ctx.user.role !== 'admin') {
         throw new TRPCError({ code: "FORBIDDEN", message: "Admin only" });
       }
       await markCommentRejected(input.commentId);

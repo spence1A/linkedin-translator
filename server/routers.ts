@@ -273,7 +273,7 @@ export const appRouter = router({
      * List all users who have translation history (owner only).
      */
     listUsersWithHistory: protectedProcedure.query(async ({ ctx }) => {
-      if (ctx.user.openId !== process.env.OWNER_OPEN_ID) {
+      if (ctx.user.role !== 'admin') {
         throw new TRPCError({ code: "FORBIDDEN", message: "Admin only" });
       }
       return getAllUsersWithTranslations();
@@ -285,7 +285,7 @@ export const appRouter = router({
     getUserHistory: protectedProcedure
       .input(z.object({ userId: z.number(), limit: z.number().min(1).max(100).default(20) }))
       .query(async ({ input, ctx }) => {
-        if (ctx.user.openId !== process.env.OWNER_OPEN_ID) {
+        if (ctx.user.role !== 'admin') {
           throw new TRPCError({ code: "FORBIDDEN", message: "Admin only" });
         }
         return getTranslationHistoryForUser(input.userId, input.limit);
