@@ -195,8 +195,25 @@ const normalizeResponseFormat = ({
   };
 };
 
-// ── Manus Forge API (built-in) ───────────────────────────────────────────────
+// ── API configuration ─────────────────────────────────────────────────────────────────
+// When GOOGLE_AI_API_KEY is set, use Google AI Studio directly (free tier:
+// 1,500 req/day for Gemini 2.5 Flash). Falls back to Manus built-in otherwise.
+const GOOGLE_AI_BASE_URL = "https://generativelanguage.googleapis.com/v1beta/openai";
+const GOOGLE_MODEL = "gemini-2.5-flash";
+
+function useGoogleAI(): boolean {
+  return Boolean(ENV.googleAiApiKey && ENV.googleAiApiKey.trim().length > 0);
+}
+
 function getApiConfig(): { url: string; key: string; model: string } {
+  if (useGoogleAI()) {
+    return {
+      url: `${GOOGLE_AI_BASE_URL}/chat/completions`,
+      key: ENV.googleAiApiKey,
+      model: GOOGLE_MODEL,
+    };
+  }
+  // Fallback: Manus built-in API
   const forgeUrl = ENV.forgeApiUrl && ENV.forgeApiUrl.trim().length > 0
     ? `${ENV.forgeApiUrl.replace(/\/$/, "")}/v1/chat/completions`
     : "https://forge.manus.ai/v1/chat/completions";
@@ -248,7 +265,8 @@ export async function invokeLLM(params: InvokeParams): Promise<InvokeResult> {
   });
   if (normalizedResponseFormat) payload.response_format = normalizedResponseFormat;
 
-  console.log(`[LLM] Using Manus Forge (${model})`);
+  const source = useGoogleAI() ? "Google AI Studio" : "Manus Forge";
+  console.log(`[LLM] Using ${source} (${model})`);
 
   const response = await fetch(url, {
     method: "POST",
@@ -261,7 +279,7 @@ export async function invokeLLM(params: InvokeParams): Promise<InvokeResult> {
 
   if (!response.ok) {
     const errorText = await response.text();
-    throw new Error(`LLM invoke failed (Manus Forge): ${response.status} ${response.statusText} – ${errorText}`);
+    throw new Error(`LLM invoke failed (${source}): ${response.status} ${response.statusText} – ${errorText}`);
   }
 
   return (await response.json()) as InvokeResult;
