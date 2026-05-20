@@ -195,36 +195,15 @@ const normalizeResponseFormat = ({
   };
 };
 
-// ── Google AI Studio direct integration ──────────────────────────────────────
-// Uses the OpenAI-compatible endpoint provided by Google AI Studio.
-// When GOOGLE_AI_API_KEY is set, all requests go directly to Google (free tier:
-// 1,500 req/day for Gemini 1.5 Flash). Falls back to Manus built-in otherwise.
-
-const GOOGLE_AI_BASE_URL = "https://generativelanguage.googleapis.com/v1beta/openai";
-const GOOGLE_MODEL = "models/gemma-3-27b-it";
-// Gemma models don't support system role — instructions must be merged into the first user message
-const GEMMA_MODELS = ["gemma-3", "gemma3"];
-
-function useGoogleAI(): boolean {
-  return Boolean(ENV.googleAiApiKey && ENV.googleAiApiKey.trim().length > 0);
-}
-
+// ── Manus Forge API (built-in) ───────────────────────────────────────────────
 function getApiConfig(): { url: string; key: string; model: string } {
-  if (useGoogleAI()) {
-    return {
-      url: `${GOOGLE_AI_BASE_URL}/chat/completions`,
-      key: ENV.googleAiApiKey,
-      model: GOOGLE_MODEL,
-    };
-  }
-  // Fallback: Manus built-in API
   const forgeUrl = ENV.forgeApiUrl && ENV.forgeApiUrl.trim().length > 0
     ? `${ENV.forgeApiUrl.replace(/\/$/, "")}/v1/chat/completions`
-    : "https://forge.manus.im/v1/chat/completions";
+    : "https://forge.manus.ai/v1/chat/completions";
   return {
     url: forgeUrl,
     key: ENV.forgeApiKey,
-    model: "gemini-1.5-flash-8b",
+    model: "gemini-2.5-flash",
   };
 }
 
@@ -269,29 +248,7 @@ export async function invokeLLM(params: InvokeParams): Promise<InvokeResult> {
   });
   if (normalizedResponseFormat) payload.response_format = normalizedResponseFormat;
 
-  const source = useGoogleAI() ? "Google AI Studio" : "Manus built-in";
-  console.log(`[LLM] Using ${source} (${model})`);
-
-  // Gemma models don't support the system role — merge any system messages into the first user message
-  const isGemma = GEMMA_MODELS.some(prefix => model.includes(prefix));
-  if (isGemma && Array.isArray(payload.messages)) {
-    const msgs = payload.messages as Array<{ role: string; content: string }>;
-    const systemMsgs = msgs.filter(m => m.role === "system");
-    const otherMsgs = msgs.filter(m => m.role !== "system");
-    if (systemMsgs.length > 0) {
-      const systemText = systemMsgs.map(m => m.content).join("\n\n");
-      const firstUserIdx = otherMsgs.findIndex(m => m.role === "user");
-      if (firstUserIdx >= 0) {
-        otherMsgs[firstUserIdx] = {
-          ...otherMsgs[firstUserIdx],
-          content: `${systemText}\n\n${otherMsgs[firstUserIdx].content}`,
-        };
-      } else {
-        otherMsgs.unshift({ role: "user", content: systemText });
-      }
-      payload.messages = otherMsgs;
-    }
-  }
+  console.log(`[LLM] Using Manus Forge (${model})`);
 
   const response = await fetch(url, {
     method: "POST",
@@ -304,7 +261,7 @@ export async function invokeLLM(params: InvokeParams): Promise<InvokeResult> {
 
   if (!response.ok) {
     const errorText = await response.text();
-    throw new Error(`LLM invoke failed (${source}): ${response.status} ${response.statusText} – ${errorText}`);
+    throw new Error(`LLM invoke failed (Manus Forge): ${response.status} ${response.statusText} – ${errorText}`);
   }
 
   return (await response.json()) as InvokeResult;
