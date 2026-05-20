@@ -254,8 +254,9 @@ export async function invokeLLM(params: InvokeParams): Promise<InvokeResult> {
   const normalizedToolChoice = normalizeToolChoice(toolChoice || tool_choice, tools);
   if (normalizedToolChoice) payload.tool_choice = normalizedToolChoice;
 
-  // Cap tokens: 800 is enough for the largest LinkedIn post output (~900 chars)
-  payload.max_tokens = params.maxTokens ?? params.max_tokens ?? 800;
+  // Allow up to 2000 tokens — Gemini 2.5 Flash is verbose and LinkedIn posts can run 300-600 tokens;
+  // 800 was too tight and caused output to be cut off mid-sentence.
+  payload.max_tokens = params.maxTokens ?? params.max_tokens ?? 2000;
 
   const normalizedResponseFormat = normalizeResponseFormat({
     responseFormat,
